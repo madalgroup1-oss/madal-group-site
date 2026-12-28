@@ -1,6 +1,6 @@
 # Liaison entre le site et Madal One
 
-Contrat d'échange entre www.madalgroup.ci et l'ERP Madal One d'origine (one.madalgroup.ci). État : **préparé côté site, non déployé** ; rien n'est encore développé côté Madal One.
+Contrat d'échange entre www.madalgroup.ci et l'ERP Madal One d'origine (one.madalgroup.ci). État : **développé des deux côtés, non déployé** (Madal One : https://github.com/madalgroup1-oss/madal-erp/pull/1). Mise en ligne : `docs/mise-en-service-liaison.md`.
 
 ## Principe
 
@@ -33,7 +33,7 @@ La signature porte sur les octets exacts du corps envoyé.
 | Action | Champs | Réponse |
 | --- | --- | --- |
 | `publier_produits` | `produits` : liste de `code`, `disponibilite`, `prix_fcfa` (facultatif) | `bilan.mis_a_jour`, `bilan.codes_inconnus` |
-| `lire_commandes` | aucun | `commandes` : 50 au plus, non encore reprises |
+| `lire_commandes` | aucun | `commandes` : 50 au plus, non encore reprises, ni livrées ni annulées |
 | `accuser_commande` | `numero`, `ref_erp` | `ok` |
 | `changer_statut` | `numero`, `statut` | `ok` |
 
@@ -49,13 +49,13 @@ La signature porte sur les octets exacts du corps envoyé.
 | 404 / 409 | Commande introuvable / déjà reprise sous une autre référence ou close |
 | 500 / 503 | Erreur passagère / secret absent : réessayer plus tard |
 
-## Côté Madal One (à développer)
+## Côté Madal One (fait sur la branche `feat/liaison-site`)
 
-1. **Code produit.** Ajouter `code_site` dans `produits_meta.json` : ces informations suivent déjà le produit quand on le renomme. Format : majuscules, chiffres et tirets (`POULET-FRAIS`). Seuls les produits qui ont un code sont envoyés.
-2. **Prix public.** Utiliser `prix_conseille`. S'il vaut 0, ne pas envoyer `prix_fcfa`.
-3. **Disponibilité**, calculée dans l'ERP : stock nul → `sur_commande` ; stock inférieur ou égal au seuil → `stock_limite` ; sinon `disponible`.
-4. **Commandes.** Module « commandes clients » de l'avenant n°3. Conserver le numéro `WEB-…` dans la commande et vérifier qu'il n'existe pas déjà avant de créer `CC-…` : un accusé perdu ne doit pas créer de doublon.
-5. **Tâche planifiée**, toutes les 5 minutes : envoyer les produits, lire les commandes, créer les brouillons, accuser réception, envoyer les changements de statut.
+1. **Code produit.** Champ « Code sur le site internet » de la fiche produit. Format : majuscules, chiffres et tirets (`POULET-FRAIS`), unique. Seuls les produits qui ont un code sont envoyés.
+2. **Prix public.** Prix conseillé du produit. Sans prix conseillé, `prix_fcfa` n'est pas envoyé et le prix du site reste inchangé.
+3. **Disponibilité.** Stock nul (BL en cours déduits) ou produit archivé → `sur_commande` ; stock inférieur ou égal au seuil → `stock_limite` ; sinon `disponible`.
+4. **Commandes.** Page « Commandes du site » : brouillon, confirmation, bon de livraison existant, livrée à la facturation. Le numéro `WEB-…` empêche les doublons si un accusé se perd.
+5. **Tâche planifiée**, toutes les 5 minutes, active seulement si `MADAL_SITE_URL` et `MADAL_SITE_SECRET` sont renseignés dans le `.env` de Madal One. `MADAL_SITE_SECRET` a la même valeur que `MADAL_ONE_SECRET` côté site.
 
 ## Côté site (fait sur la branche)
 
@@ -63,21 +63,9 @@ La signature porte sur les octets exacts du corps envoyé.
 - Edge Function `commander` : validation, champ piège, limite de 10 commandes par heure et par adresse, email de notification. Les prix sont relus en base, jamais pris au navigateur.
 - `/admin` : onglets **Formes et prix** et **Commandes**.
 
-## Mise en service (avec l'accord de MADAL GROUP)
+## Mise en service
 
-**Page Distribution et panier**, sans attendre Madal One, dans cet ordre (la page ne se génère pas sans la migration) :
-
-1. `supabase db push` (migration `0006`) : chaque produit reçoit une forme « Standard » avec son prix actuel.
-2. `supabase functions deploy commander`.
-3. Fusion de la branche dans `main`, puis une commande de test.
-
-**Liaison**, ensuite :
-
-1. Saisir les formes de vente et leurs codes, identiques des deux côtés.
-2. Régénérer `src/lib/database.types.ts` depuis la base.
-3. Générer un secret aléatoire et l'enregistrer des deux côtés, jamais dans un dépôt.
-4. `supabase functions deploy liaison-madal-one`.
-5. Essai avec un seul produit et une commande de test, puis activation de la tâche planifiée.
+Étapes, vérifications et retour en arrière : `docs/mise-en-service-liaison.md`.
 
 ## À décider
 

@@ -237,7 +237,8 @@ begin
 end;
 $$;
 
--- Commandes pas encore reprises par Madal One, les plus anciennes d'abord
+-- Commandes pas encore reprises par Madal One, les plus anciennes d'abord. Celles déjà livrées ou
+-- annulées à la main dans /admin sont closes : les reprendre ferait livrer deux fois.
 create function liaison_lire_commandes()
 returns jsonb
 language sql
@@ -256,7 +257,7 @@ as $$
       from commande_lignes l where l.commande_id = c.id)
   ) order by c.cree_le), '[]')
   from (
-    select * from commandes where transmise_le is null and statut <> 'annulee'
+    select * from commandes where transmise_le is null and statut not in ('livree', 'annulee')
     order by cree_le limit 50
   ) c;
 $$;
