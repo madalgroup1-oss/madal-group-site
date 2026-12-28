@@ -2,8 +2,8 @@
 // fériés (src/lib/coordonnees.ts). Abidjan est à l'heure UTC toute l'année : tous les calculs sont en UTC,
 // quel que soit le fuseau du téléphone.
 
-/** Après cette heure, une commande n'est plus proposée pour le jour même. À confirmer par MADAL GROUP. */
-export const HEURE_LIMITE_JOUR_MEME = 12;
+/** Après cette heure, une commande n'est plus proposée pour le jour même (choix de MADAL GROUP, 28/12/2026). */
+export const HEURE_LIMITE_JOUR_MEME = 10;
 export const JOURS_MAXIMUM = 60;
 
 // Jours fériés à date fixe. Les fêtes à date variable sont vues à l'appel de confirmation.

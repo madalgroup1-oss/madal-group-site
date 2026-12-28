@@ -82,4 +82,4 @@ La signature porte sur les octets exacts du corps envoyé.
 - `lire_commandes` rend deux champs de plus par commande : `date_souhaitee` (AAAA-MM-JJ ou vide) et `client_hash` (empreinte ou vide). Madal One compare l'empreinte à celles des jetons qu'il a envoyés pour retrouver la conversation.
 - Suivi, éteint par défaut dans Madal One : reçue, confirmée, en route ou prête, livrée (bon de livraison facturé). Uniquement aux clients venus par leur lien, jamais après un STOP, jamais en double. Une annulation n'est pas annoncée : l'équipe appelle.
 
-Choix provisoires, à confirmer par MADAL GROUP (`src/lib/jours.ts`) : commande du jour même avant 12 h ; du lundi au vendredi hors jours fériés à date fixe ; produit « sur commande » proposé dès le jour ouvré suivant.
+Choix de MADAL GROUP du 28/12/2026 (`src/lib/jours.ts`) : commande du jour même avant 10 h ; du lundi au vendredi hors jours fériés à date fixe ; produit « sur commande » proposé dès le jour ouvré suivant.
