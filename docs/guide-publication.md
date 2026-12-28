@@ -20,12 +20,33 @@ Ce guide explique comment mettre à jour le site www.madalgroup.ci sans toucher 
 
 1. Onglet **Produits**, puis **Ajouter un produit** (ou cliquer sur un produit existant).
 2. Renseigner le nom et la famille. L'identifiant se remplit tout seul.
-3. **Prix** : un nombre entier sans espace ni « FCFA » (ex. `25000`). Laisser vide pour afficher « Prix sur demande ».
-4. **Conditionnement** : ex. « le kilo », « carton de 30 œufs ».
+3. **Description** : facultative, affichée dans la fiche du produit.
+4. Le prix se saisit ensuite dans l'onglet **Formes et prix**.
 5. **Photo** : **Choisir un fichier**. La photo est réduite automatiquement ; JPG, PNG ou WebP.
 6. Décocher **Visible sur le site** pour masquer un produit sans le supprimer (rupture de stock, par exemple).
 7. **Ordre** : les plus petits nombres s'affichent en premier.
 8. **Enregistrer**, puis **Publier sur le site**.
+
+## Saisir les formes de vente et les prix
+
+Le client commande une **forme** du produit : vivant, frais entier, découpé… Chaque nouveau produit reçoit une forme « Standard », sans prix.
+
+1. Onglet **Formes et prix** : ouvrir la forme « Standard » du produit.
+2. Si le produit se vend de plusieurs façons, la renommer (ex. « Frais entier »), puis **Ajouter une forme** pour chacune des autres.
+3. **Prix** : un nombre entier sans espace ni « FCFA » (ex. `3500`). Laisser vide pour « Prix sur demande ».
+4. **Vendu par** : ex. « unité », « kg », « carton de 30 œufs ».
+5. **Photo** : une par forme dès qu'il y en a plusieurs.
+6. **Ordre** : 1 pour la première étape (vivant), 2 pour la suivante, etc. La première est choisie d'office.
+
+Un prix ou une disponibilité modifiés sont visibles **tout de suite**. Une nouvelle forme ou une photo demandent **Publier sur le site**.
+
+## Traiter les commandes
+
+Chaque commande passée avec le panier arrive par email et dans l'onglet **Commandes**, avec un numéro (`WEB-2026-00001`).
+
+1. Ouvrir la commande, puis appeler le client ou lui écrire sur WhatsApp en un clic.
+2. Confirmer la disponibilité, le prix final (promotions comprises) et la livraison.
+3. Faire avancer la commande : Reçue → Confirmée → En préparation → Livrée, ou Annulée.
 
 ## Créer une promotion
 

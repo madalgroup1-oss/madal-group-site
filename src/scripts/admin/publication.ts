@@ -4,7 +4,14 @@
 import { messageErreur, supabase } from './client';
 import { dateHeure } from './dom';
 
-const TABLES_CONTENU = ['produits', 'promotions', 'offres_consulting', 'solutions', 'articles'];
+const TABLES_CONTENU = [
+  'produits',
+  'produit_formes',
+  'promotions',
+  'offres_consulting',
+  'solutions',
+  'articles',
+];
 // Suppressions : aucune date de modification à comparer, on retient l'information localement
 const CLE_EN_ATTENTE = 'madal-admin-a-publier';
 

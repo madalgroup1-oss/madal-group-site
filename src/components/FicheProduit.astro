@@ -1,0 +1,90 @@
+---
+// Fiche d'un produit : ses formes de vente (vivant, frais, découpé…), la quantité, l'ajout au panier.
+// Comportement : src/scripts/panier.ts · Styles : src/styles/distribution.css
+import { Image } from 'astro:assets';
+import { DISPONIBILITE, prixForme } from '../lib/formes';
+import { formatPrix } from '../lib/format';
+import { urlMedia, type ProduitVendu } from '../lib/supabase';
+
+interface Props {
+  produit: ProduitVendu;
+}
+
+const { produit } = Astro.props;
+const { formes } = produit;
+const idTitre = `fiche-${produit.slug}-titre`;
+const visuels = formes.map((forme) => forme.photo_path ?? produit.photo_path);
+// Plusieurs formes, dont une sans photo : celle du produit est reprise, mais signalée comme générale
+const generale = (index: number): boolean => formes.length > 1 && formes[index].photo_path === null;
+---
+
+<dialog class="fenetre fiche" aria-labelledby={idTitre} data-fiche={produit.slug} data-produit={produit.nom}>
+  <button type="button" class="fenetre__fermer" aria-label="Fermer" data-fermer>
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+  </button>
+  <div class="fiche__grille">
+    <div class="fiche__visuels">
+      {
+        formes.map((forme, index) => (
+          <div class="fiche__visuel" data-visuel={forme.id} hidden={index !== 0}>
+            {visuels[index] ? (
+              <Image
+                src={urlMedia(visuels[index])}
+                alt={formes.length === 1 || generale(index) ? produit.nom : `${produit.nom}, ${forme.nom.toLowerCase()}`}
+                inferSize
+                widths={[480, 720, 960]}
+                sizes="(min-width: 761px) 500px, calc(100vw - 32px)"
+                class="fiche__photo"
+              />
+            ) : (
+              <span class="a-fournir">[À FOURNIR : photo « {forme.nom} »]</span>
+            )}
+            {visuels[index] && generale(index) && <span class="fiche__legende">Photo générale du produit</span>}
+          </div>
+        ))
+      }
+    </div>
+    <div class="fiche__infos">
+      <h2 id={idTitre} class="fiche__titre">{produit.nom}</h2>
+      {produit.description && <p>{produit.description}</p>}
+      <fieldset class="formes" hidden={formes.length === 1}>
+        <legend class="etiquette">Choisissez la forme</legend>
+        <div class="formes__liste">
+          {
+            formes.map((forme, index) => (
+              <label class="forme">
+                <input
+                  type="radio"
+                  name={`forme-${produit.slug}`}
+                  value={forme.id}
+                  checked={index === 0}
+                  data-forme={forme.nom}
+                  data-unite={forme.unite}
+                  data-prix={forme.prix_fcfa ?? ''}
+                  data-disponibilite={forme.disponibilite}
+                />
+                <span class="forme__carte">
+                  <span class="forme__nom">{forme.nom}</span>
+                  <span class="forme__prix" data-prix-forme={forme.id}>
+                    {formatPrix(forme.prix_fcfa)}
+                  </span>
+                </span>
+              </label>
+            ))
+          }
+        </div>
+      </fieldset>
+      <div>
+        <p class="fiche__prix" data-fiche-prix>{prixForme(formes[0].prix_fcfa, formes[0].unite)}</p>
+        <p class="fiche__disponibilite" data-fiche-disponibilite>{DISPONIBILITE[formes[0].disponibilite]}</p>
+      </div>
+      <div class="quantite" role="group" aria-label="Quantité">
+        <button type="button" class="quantite__bouton" aria-label="Diminuer la quantité" data-moins>−</button>
+        <output class="quantite__valeur" aria-live="polite" data-quantite>1</output>
+        <button type="button" class="quantite__bouton" aria-label="Augmenter la quantité" data-plus>+</button>
+        <span data-fiche-unite>{formes[0].unite}</span>
+      </div>
+      <button type="button" class="bouton fiche__ajout" data-ajouter>Ajouter à ma commande</button>
+    </div>
+  </div>
+</dialog>

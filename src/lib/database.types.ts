@@ -74,6 +74,117 @@ export type Database = {
         }
         Relationships: []
       }
+      commande_lignes: {
+        Row: {
+          code_erp: string | null
+          commande_id: string
+          forme: string
+          forme_id: string | null
+          id: string
+          prix_unitaire_fcfa: number | null
+          produit: string
+          quantite: number
+          unite: string
+        }
+        Insert: {
+          code_erp?: string | null
+          commande_id: string
+          forme: string
+          forme_id?: string | null
+          id?: string
+          prix_unitaire_fcfa?: number | null
+          produit: string
+          quantite: number
+          unite: string
+        }
+        Update: {
+          code_erp?: string | null
+          commande_id?: string
+          forme?: string
+          forme_id?: string | null
+          id?: string
+          prix_unitaire_fcfa?: number | null
+          produit?: string
+          quantite?: number
+          unite?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commande_lignes_commande_id_fkey"
+            columns: ["commande_id"]
+            isOneToOne: false
+            referencedRelation: "commandes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commande_lignes_forme_id_fkey"
+            columns: ["forme_id"]
+            isOneToOne: false
+            referencedRelation: "produit_formes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      commandes: {
+        Row: {
+          commentaire: string | null
+          consentement: boolean
+          cree_le: string
+          id: string
+          ip_hash: string | null
+          mode: Database["public"]["Enums"]["mode_remise"]
+          modifie_le: string
+          nom: string
+          note_interne: string | null
+          numero: string
+          prix_a_confirmer: boolean
+          quartier: string | null
+          ref_erp: string | null
+          statut: Database["public"]["Enums"]["statut_commande"]
+          telephone: string
+          total_estime_fcfa: number
+          transmise_le: string | null
+        }
+        Insert: {
+          commentaire?: string | null
+          consentement: boolean
+          cree_le?: string
+          id?: string
+          ip_hash?: string | null
+          mode: Database["public"]["Enums"]["mode_remise"]
+          modifie_le?: string
+          nom: string
+          note_interne?: string | null
+          numero: string
+          prix_a_confirmer?: boolean
+          quartier?: string | null
+          ref_erp?: string | null
+          statut?: Database["public"]["Enums"]["statut_commande"]
+          telephone: string
+          total_estime_fcfa?: number
+          transmise_le?: string | null
+        }
+        Update: {
+          commentaire?: string | null
+          consentement?: boolean
+          cree_le?: string
+          id?: string
+          ip_hash?: string | null
+          mode?: Database["public"]["Enums"]["mode_remise"]
+          modifie_le?: string
+          nom?: string
+          note_interne?: string | null
+          numero?: string
+          prix_a_confirmer?: boolean
+          quartier?: string | null
+          ref_erp?: string | null
+          statut?: Database["public"]["Enums"]["statut_commande"]
+          telephone?: string
+          total_estime_fcfa?: number
+          transmise_le?: string | null
+        }
+        Relationships: []
+      }
       demandes: {
         Row: {
           consentement: boolean
@@ -187,6 +298,62 @@ export type Database = {
           visible?: boolean
         }
         Relationships: []
+      }
+      produit_formes: {
+        Row: {
+          code_erp: string | null
+          cree_le: string
+          disponibilite: Database["public"]["Enums"]["disponibilite_produit"]
+          id: string
+          modifie_le: string
+          nom: string
+          ordre: number
+          photo_path: string | null
+          prix_fcfa: number | null
+          produit_id: string
+          synchronise_le: string | null
+          unite: string
+          visible: boolean
+        }
+        Insert: {
+          code_erp?: string | null
+          cree_le?: string
+          disponibilite?: Database["public"]["Enums"]["disponibilite_produit"]
+          id?: string
+          modifie_le?: string
+          nom: string
+          ordre?: number
+          photo_path?: string | null
+          prix_fcfa?: number | null
+          produit_id: string
+          synchronise_le?: string | null
+          unite?: string
+          visible?: boolean
+        }
+        Update: {
+          code_erp?: string | null
+          cree_le?: string
+          disponibilite?: Database["public"]["Enums"]["disponibilite_produit"]
+          id?: string
+          modifie_le?: string
+          nom?: string
+          ordre?: number
+          photo_path?: string | null
+          prix_fcfa?: number | null
+          produit_id?: string
+          synchronise_le?: string | null
+          unite?: string
+          visible?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "produit_formes_produit_id_fkey"
+            columns: ["produit_id"]
+            isOneToOne: false
+            referencedRelation: "produits"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       produits: {
         Row: {
@@ -374,8 +541,16 @@ export type Database = {
       est_admin: { Args: never; Returns: boolean }
     }
     Enums: {
+      disponibilite_produit: "disponible" | "stock_limite" | "sur_commande"
+      mode_remise: "livraison" | "retrait"
       pole: "consulting" | "distribution" | "technologie" | "groupe"
       statut_article: "brouillon" | "publie"
+      statut_commande:
+        | "recue"
+        | "confirmee"
+        | "en_preparation"
+        | "livree"
+        | "annulee"
       statut_demande: "nouvelle" | "traitee" | "convertie"
       type_solution:
         | "logiciel"
@@ -510,8 +685,11 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      disponibilite_produit: ["disponible", "stock_limite", "sur_commande"],
+      mode_remise: ["livraison", "retrait"],
       pole: ["consulting", "distribution", "technologie", "groupe"],
       statut_article: ["brouillon", "publie"],
+      statut_commande: ["recue", "confirmee", "en_preparation", "livree", "annulee"],
       statut_demande: ["nouvelle", "traitee", "convertie"],
       type_solution: [
         "logiciel",

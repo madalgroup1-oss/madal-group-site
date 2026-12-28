@@ -29,6 +29,12 @@ export type Promotion = Tables<'promotions'>;
 export type Produit = Tables<'produits'> & {
   famille: Pick<FamilleProduits, 'nom' | 'slug' | 'ordre'> | null;
 };
+/** Forme de vente lisible par le public (le code Madal One n'en fait pas partie). */
+export type Forme = Pick<
+  Tables<'produit_formes'>,
+  'id' | 'produit_id' | 'nom' | 'unite' | 'prix_fcfa' | 'photo_path' | 'disponibilite'
+>;
+export type ProduitVendu = Produit & { formes: Forme[] };
 
 // Plusieurs pages lisent les mêmes tables pendant un build : une seule requête par lecture.
 const cache = new Map<string, Promise<unknown>>();
@@ -98,6 +104,24 @@ export function listerProduits(): Promise<Produit[]> {
       'produits',
     ),
   );
+}
+
+/** Produits visibles avec leurs formes de vente ; un produit sans forme visible n'est pas proposé. */
+export function listerProduitsVendus(): Promise<ProduitVendu[]> {
+  return memoriser('produits-vendus', async () => {
+    const [produits, formes] = await Promise.all([
+      listerProduits(),
+      supabase
+        .from('produit_formes')
+        .select('id, produit_id, nom, unite, prix_fcfa, photo_path, disponibilite')
+        .order('ordre')
+        .order('nom')
+        .then((reponse) => verifier(reponse, 'formes de vente')),
+    ]);
+    return produits
+      .map((produit) => ({ ...produit, formes: formes.filter((forme) => forme.produit_id === produit.id) }))
+      .filter((produit) => produit.formes.length > 0);
+  });
 }
 
 /** Promotions en cours le jour du build (la RLS filtre déjà les dates). */

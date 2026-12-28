@@ -15,7 +15,7 @@ import { EMAIL, RAISON_SOCIALE, SIEGE_SOCIAL, TELEPHONES } from '../lib/coordonn
 >
   <EntetePage etiquette="Informations légales" titre="Politique de confidentialité" />
 
-  <SectionTexte miseAJour="19 octobre 2026">
+  <SectionTexte miseAJour="28 décembre 2026">
     <p>
       {RAISON_SOCIALE} ({SIEGE_SOCIAL}) est responsable des informations que vous transmettez sur ce site.
       Elles sont traitées conformément à la loi ivoirienne n° 2013-450 du 19 juin 2013 relative à la protection
@@ -30,14 +30,20 @@ import { EMAIL, RAISON_SOCIALE, SIEGE_SOCIAL, TELEPHONES } from '../lib/coordonn
       <li>la page du site depuis laquelle vous avez écrit et la date d'envoi ;</li>
       <li>
         une empreinte chiffrée de votre adresse IP, qui ne permet pas de la retrouver et sert uniquement à
-        limiter les envois abusifs (trois par heure).
+        limiter les envois abusifs (trois demandes par heure).
       </li>
+    </ul>
+    <p>Lorsque vous passez une commande depuis la page Madal Distribution, nous enregistrons :</p>
+    <ul>
+      <li>votre nom et votre téléphone ;</li>
+      <li>le mode de remise, votre commune et votre quartier en cas de livraison, et vos précisions éventuelles ;</li>
+      <li>les produits commandés, la date et la même empreinte d'adresse IP (dix commandes par heure).</li>
     </ul>
     <p>Aucune information n'est collectée si vous vous contentez de consulter le site.</p>
 
     <h2>Utilisation</h2>
     <p>
-      Ces informations servent uniquement à répondre à votre demande, à établir un devis et à assurer le suivi
+      Ces informations servent uniquement à répondre à votre demande, à établir un devis, à traiter votre commande et à assurer le suivi
       de la relation commerciale. Elles ne sont ni vendues ni cédées. Leur traitement repose sur votre
       consentement, donné en cochant la case du formulaire.
     </p>
@@ -65,6 +71,11 @@ import { EMAIL, RAISON_SOCIALE, SIEGE_SOCIAL, TELEPHONES } from '../lib/coordonn
       Analytics, sans cookie et sans identification des visiteurs. La carte Google Maps de la page Contact n'est
       chargée que si vous cliquez sur « Afficher la carte » ; Google applique alors sa propre politique de
       confidentialité.
+    </p>
+
+    <p>
+      Les produits que vous ajoutez à votre commande sont mémorisés dans votre navigateur, sans aucune donnée
+      personnelle, pour que vous les retrouviez à votre retour. Rien ne nous est transmis avant l'envoi.
     </p>
 
     <h2>Vos droits</h2>
