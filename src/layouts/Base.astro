@@ -23,6 +23,8 @@ interface Props {
   noindex?: boolean;
   /** Affiche le bloc d'appel à l'action commun en fin de page. */
   blocCTA?: boolean;
+  /** Page sans menu, pied de page ni bouton WhatsApp (ex. /commande, ouverte depuis une conversation). */
+  epuree?: boolean;
   /** Lien du bouton devis du bloc d'appel à l'action. */
   lienDevis?: string;
 }
@@ -35,6 +37,7 @@ const {
   typeOG = 'website',
   noindex = false,
   blocCTA = true,
+  epuree = false,
   lienDevis,
 } = Astro.props;
 
@@ -79,13 +82,13 @@ const urlImageOG = new URL(imageOG.src, Astro.site);
   </head>
   <body>
     <a class="lien-evitement" href="#contenu">Aller au contenu</a>
-    <Header />
+    {!epuree && <Header />}
     <main id="contenu" tabindex="-1" data-inerte-menu>
       <slot />
-      {blocCTA && <BlocCTA lienDevis={lienDevis} />}
+      {blocCTA && !epuree && <BlocCTA lienDevis={lienDevis} />}
     </main>
-    <Footer />
-    <BoutonWhatsApp page={page} />
+    {!epuree && <Footer />}
+    {!epuree && <BoutonWhatsApp page={page} />}
     <script>
       import '../scripts/animations';
     </script>

@@ -1,4 +1,4 @@
-// Edge Function commander : réception des commandes du panier de la page Distribution.
+// Edge Function commander : réception des commandes des pages Distribution et /commande.
 //
 // 1. CORS limité aux origines de ORIGINE_AUTORISEE.
 // 2. Champ piège rempli : réponse « succès » sans rien enregistrer.
@@ -7,12 +7,17 @@
 //    pour les demandes : en Côte d'Ivoire, beaucoup d'abonnés mobiles partagent la même adresse.
 // 5. Enregistrement en une transaction par enregistrer_commande(), avec un numéro WEB-AAAA-00001.
 // 6. Email de notification via Resend (un échec d'envoi n'annule pas la commande).
+// 7. Lien personnel WhatsApp (/commande#c=…) : l'action « reconnaitre » rend le prénom, un numéro masqué, la
+//    commune et la dernière commande. Les coordonnées complètes ne sortent jamais : avec « reprendre », elles
+//    sont relues ici. Le lien peut être transféré à un tiers, il ne doit rien révéler de plus.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const LIMITE_PAR_HEURE = 10;
 const TAILLE_MAXIMUM = 20 * 1024;
 const LIGNES_MAXIMUM = 50;
+const JOURS_MAXIMUM = 60;
+const JETON = /^[A-Za-z0-9_-]{22}$/;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 const supabase = createClient(
@@ -34,8 +39,17 @@ interface LigneCommande {
   prix_unitaire_fcfa: number | null;
 }
 
+interface Client {
+  nom: string;
+  telephone: string;
+  mode: 'livraison' | 'retrait';
+  quartier: string | null;
+  lignes: { forme_id: string; quantite: number }[];
+}
+
 interface Commande {
   numero: string;
+  deja_enregistree: boolean;
   total_estime_fcfa: number;
   prix_a_confirmer: boolean;
   lignes: LigneCommande[];
@@ -75,10 +89,39 @@ function longueurEntre(valeur: string, min: number, max: number): boolean {
   return longueur >= min && longueur <= max;
 }
 
-async function hacherIp(ip: string): Promise<string> {
-  const sel = Deno.env.get('IP_HASH_SEL') ?? '';
-  const empreinte = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${sel}:${ip}`));
+async function sha256(texte: string): Promise<string> {
+  const empreinte = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texte));
   return Array.from(new Uint8Array(empreinte), (octet) => octet.toString(16).padStart(2, '0')).join('');
+}
+
+const hacherIp = (ip: string): Promise<string> => sha256(`${Deno.env.get('IP_HASH_SEL') ?? ''}:${ip}`);
+
+/** Client déjà venu avec ce lien, ou null. */
+async function clientConnu(clientHash: string): Promise<Client | null> {
+  const { data, error } = await supabase.rpc('client_de_commande', { p_client_hash: clientHash });
+  if (error) throw new Error(`client_de_commande : ${error.message}`);
+  return data as Client | null;
+}
+
+/** Ce que le porteur du lien a le droit de voir. */
+function masquer(client: Client): Record<string, unknown> {
+  const chiffres = client.telephone.split(' ');
+  return {
+    prenom: client.nom.split(/\s+/)[0].slice(0, 30),
+    telephone: `${chiffres[0]} •• •• •• ${chiffres.at(-1)}`,
+    commune: client.quartier === null ? null : client.quartier.trim().split(/[\s,;/]+/)[0].slice(0, 30),
+    mode: client.mode,
+    lignes: client.lignes,
+  };
+}
+
+/** Jour ouvré (lundi à vendredi), d'aujourd'hui à 60 jours. Abidjan est à l'heure UTC. */
+function jourValide(valeur: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(valeur)) return false;
+  const jour = new Date(`${valeur}T00:00:00Z`);
+  if (Number.isNaN(jour.getTime()) || jour.toISOString().slice(0, 10) !== valeur) return false;
+  const ecart = (jour.getTime() - Date.parse(new Date().toISOString().slice(0, 10))) / 86_400_000;
+  return ecart >= 0 && ecart <= JOURS_MAXIMUM && jour.getUTCDay() >= 1 && jour.getUTCDay() <= 5;
 }
 
 function adresseIp(requete: Request): string {
@@ -175,20 +218,39 @@ Deno.serve(async (requete) => {
   // Champ piège : invisible pour un humain, rempli par les robots
   if (texte('site_web') !== '') return repondre(200, { ok: true }, origine);
 
+  // ---------- Lien personnel ----------
+  const jeton = texte('jeton');
+  const clientHash = JETON.test(jeton) ? await sha256(jeton) : null;
+  let connu: Client | null = null;
+  if (clientHash !== null && (donnees.action === 'reconnaitre' || donnees.reprendre === true)) {
+    try {
+      connu = await clientConnu(clientHash);
+    } catch (erreur) {
+      console.error('Reconnaissance impossible :', erreur instanceof Error ? erreur.message : erreur);
+      return repondre(500, { ok: false, message: 'Erreur du serveur, réessayez plus tard.' }, origine);
+    }
+  }
+  if (donnees.action === 'reconnaitre') {
+    return repondre(200, { ok: true, client: connu === null ? null : masquer(connu) }, origine);
+  }
+
   // ---------- Validation ----------
   const erreurs: Record<string, string> = {};
-  const nom = texte('nom');
+  const nom = connu?.nom ?? texte('nom');
   if (!longueurEntre(nom, 2, 100)) erreurs.nom = 'Indiquez votre nom (2 à 100 caractères).';
-  const telephone = normaliserTelephone(texte('telephone'));
+  const telephone = normaliserTelephone(connu?.telephone ?? texte('telephone'));
   if (telephone === null) erreurs.telephone = 'Indiquez un numéro ivoirien à 10 chiffres (ex. 07 87 45 76 18).';
   const mode = texte('mode');
   if (mode !== 'livraison' && mode !== 'retrait') erreurs.mode = 'Choisissez la livraison ou le retrait.';
-  const quartier = mode === 'livraison' ? texte('quartier') : '';
+  const quartier = mode === 'livraison' ? texte('quartier') || (connu?.quartier ?? '') : '';
   if (mode === 'livraison' && !longueurEntre(quartier, 2, 150)) {
     erreurs.quartier = 'Indiquez votre commune et votre quartier (2 à 150 caractères).';
   }
   const commentaire = texte('commentaire');
   if (!longueurEntre(commentaire, 0, 1000)) erreurs.commentaire = 'Précisions trop longues (1 000 caractères maximum).';
+  const jour = texte('date_souhaitee');
+  if (jour !== '' && !jourValide(jour)) erreurs.date_souhaitee = 'Choisissez un jour à venir, du lundi au vendredi.';
+  const cleEnvoi = texte('cle_envoi');
   if (donnees.consentement !== true) erreurs.consentement = 'Votre accord est nécessaire pour traiter la commande.';
   if (Object.keys(erreurs).length > 0 || telephone === null) {
     return repondre(422, { ok: false, message: 'Certains champs sont à corriger.', erreurs }, origine);
@@ -227,6 +289,9 @@ Deno.serve(async (requete) => {
     p_consentement: true,
     p_ip_hash: ipHash,
     p_lignes: lignes,
+    p_date_souhaitee: jour === '' ? null : jour,
+    p_client_hash: clientHash,
+    p_cle_envoi: UUID.test(cleEnvoi) ? cleEnvoi : null,
   });
   if (error) {
     if (error.message.includes('produit_indisponible')) {
@@ -243,12 +308,15 @@ Deno.serve(async (requete) => {
 
   // ---------- Email (la commande est déjà enregistrée) ----------
   try {
-    await notifier(commande, {
-      Nom: nom,
-      Téléphone: telephone,
-      Remise: mode === 'livraison' ? `livraison, ${quartier}` : 'retrait sur place',
-      Précisions: commentaire || 'aucune',
-    });
+    if (!commande.deja_enregistree) {
+      await notifier(commande, {
+        Nom: nom,
+        Téléphone: telephone,
+        Remise: mode === 'livraison' ? `livraison, ${quartier}` : 'retrait sur place',
+        ...(jour === '' ? {} : { 'Jour souhaité': jour.split('-').reverse().join('/') }),
+        Précisions: commentaire || 'aucune',
+      });
+    }
   } catch (erreur) {
     console.error('Email non envoyé :', erreur);
   }

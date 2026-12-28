@@ -1,0 +1,220 @@
+---
+// Page de commande ouverte depuis WhatsApp : une photo touchée, un produit ajouté. Sans menu ni pied de page.
+// Comportement : src/scripts/commande.ts · Styles : src/styles/commande.css
+// Le lien envoyé par Madal One porte un jeton personnel (/commande/#c=…) : voir docs/liaison-madal-one.md
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Icone from '../components/Icone.astro';
+import '../styles/commande.css';
+import logoDisque from '../assets/images/logo-disque.jpg';
+import partageCommande from '../assets/images/partage-commande.jpg';
+import { ADRESSE, HORAIRES, lienWhatsApp, TELEPHONES, WHATSAPP } from '../lib/coordonnees';
+import { listerProduitsVendus, urlMedia } from '../lib/supabase';
+
+const produits = await listerProduitsVendus();
+const base = import.meta.env.PUBLIC_SUPABASE_URL;
+---
+
+<Base
+  titre="Commander chez MADAL"
+  description="Choisissez vos produits et envoyez votre commande : nous vous appelons pour confirmer."
+  page="Commander"
+  imagePartage={partageCommande}
+  epuree
+>
+  <div class="commande" data-commande data-url-commande={`${base}/functions/v1/commander`}>
+    <p class="visuellement-cache" role="status" data-annonce></p>
+
+    <div data-choix>
+      <header class="commande__entete fond-fonce">
+        <div class="conteneur">
+          <p class="commande__marque">
+            <Image src={logoDisque} alt="" width={32} height={32} densities={[1, 2]} class="commande__logo" />
+            Madal Distribution
+          </p>
+          <h1 class="commande__titre" data-titre>Que désirez-vous ?</h1>
+        </div>
+      </header>
+
+      <div class="conteneur commande__contenu">
+        <section class="reprise" aria-label="Votre dernière commande" data-reprise hidden>
+          <span class="commande__pile" data-reprise-photos></span>
+          <p class="reprise__texte"><strong>Comme avant</strong> <span data-reprise-lignes></span></p>
+          <button type="button" class="commande__action reprise__bouton" data-reprendre>Reprendre</button>
+        </section>
+        <p class="commande__autre" data-autre hidden>
+          <button type="button" class="commande__lien" data-oublier>Ce n'est pas vous ?</button>
+        </p>
+
+        <noscript>
+          <p>
+            Cette page nécessite JavaScript. Vous pouvez commander au {TELEPHONES[0].affiche} ou sur{' '}
+            <a href={lienWhatsApp('Commander', 'Je souhaite passer une commande.')}>WhatsApp</a>.
+          </p>
+        </noscript>
+
+        <ul class="commande__produits" role="list">
+          {
+            produits.map((produit) => {
+              const photo = produit.photo_path ?? produit.formes.find((forme) => forme.photo_path)?.photo_path;
+              return (
+                <li
+                  class="produit"
+                  data-produit={produit.nom}
+                  data-formes={JSON.stringify(
+                    produit.formes.map(({ id, nom, unite, prix_fcfa, disponibilite }) => ({
+                      id, nom, unite, prix_fcfa, disponibilite,
+                    })),
+                  )}
+                  hidden={produit.formes.every((forme) => forme.prix_fcfa === null)}
+                >
+                  <button type="button" class="produit__photo" tabindex="-1" aria-hidden="true" data-ajouter>
+                    {photo && (
+                      <Image
+                        src={urlMedia(photo)}
+                        alt=""
+                        inferSize
+                        widths={[240, 360, 480]}
+                        sizes="(min-width: 900px) 260px, 46vw"
+                      />
+                    )}
+                  </button>
+                  <div class="produit__infos">
+                    <div>
+                      <h2 class="produit__nom">{produit.nom}</h2>
+                      <p class="produit__prix" data-prix></p>
+                      <p class="disponibilite" data-disponibilite></p>
+                    </div>
+                    <button type="button" class="produit__bouton" data-ajouter>+</button>
+                  </div>
+                </li>
+              );
+            })
+          }
+        </ul>
+        <p class="commande__vide" data-vide hidden>
+          Aucun produit à commander en ligne pour le moment. Écrivez-nous dans notre conversation WhatsApp.
+        </p>
+      </div>
+
+      <div class="commande__barre" data-barre hidden>
+        <button type="button" class="commande__valider" aria-haspopup="dialog" data-ouvrir>
+          <span class="commande__pile" data-barre-photos></span>
+          <span class="commande__valider-texte">Commander</span>
+          <span class="commande__total" data-total></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Produit vendu sous plusieurs formes -->
+    <dialog class="feuille" aria-labelledby="formes-titre" data-formes-fenetre>
+      <h2 id="formes-titre" class="feuille__titre" data-formes-titre></h2>
+      <div data-formes-liste></div>
+      <button type="button" class="feuille__retour" data-fermer>Fermer</button>
+    </dialog>
+
+    <!-- Quantités, puis coordonnées -->
+    <dialog class="feuille" aria-labelledby="feuille-titre" data-feuille>
+      <h2 id="feuille-titre" class="feuille__titre" tabindex="-1" data-feuille-titre></h2>
+      <div data-etape="panier">
+        <ul class="feuille__lignes" role="list" data-lignes></ul>
+        <p class="feuille__total"><span>Hors livraison</span> <strong data-total></strong></p>
+        <button type="button" class="commande__action" data-continuer>Continuer</button>
+        <button type="button" class="feuille__retour" data-fermer>Ajouter un produit</button>
+      </div>
+      <form data-etape="coordonnees" novalidate hidden>
+        <fieldset class="bascule">
+          <legend class="visuellement-cache">Comment recevoir votre commande ?</legend>
+          <label><input type="radio" name="mode" value="livraison" checked /><span>Livraison</span></label>
+          <label><input type="radio" name="mode" value="retrait" /><span>Je viens chercher</span></label>
+        </fieldset>
+        <p class="feuille__fiche" data-retrait hidden>
+          <strong>{ADRESSE}</strong><br />{HORAIRES}. Nous vous appelons quand c'est prêt.
+        </p>
+        <p class="feuille__fiche" data-connu hidden>
+          <strong data-connu-nom></strong><br /><span data-connu-telephone></span>
+          <button type="button" class="commande__lien" data-corriger>Modifier</button>
+        </p>
+        <div class="champ" data-champ="nom">
+          <label for="k-nom">Prénom et nom</label>
+          <input id="k-nom" name="nom" type="text" autocomplete="name" maxlength="100" aria-describedby="k-nom-erreur" />
+          <p class="champ__erreur" id="k-nom-erreur" data-erreur="nom"></p>
+        </div>
+        <div class="champ" data-champ="telephone">
+          <label for="k-telephone">Téléphone</label>
+          <input
+            id="k-telephone"
+            name="telephone"
+            type="tel"
+            autocomplete="tel"
+            placeholder="07 00 00 00 00"
+            maxlength="20"
+            aria-describedby="k-telephone-erreur"
+          />
+          <p class="champ__erreur" id="k-telephone-erreur" data-erreur="telephone"></p>
+        </div>
+        <div class="champ" data-champ="quartier">
+          <label for="k-quartier">Commune et quartier</label>
+          <input
+            id="k-quartier"
+            name="quartier"
+            type="text"
+            placeholder="Cocody, Angré"
+            maxlength="150"
+            aria-describedby="k-quartier-erreur"
+          />
+          <p class="champ__erreur" id="k-quartier-erreur" data-erreur="quartier"></p>
+        </div>
+        <fieldset class="jours">
+          <legend>Quel jour ?</legend>
+          <div class="jours__liste" data-jours></div>
+          <div data-champ="date_souhaitee" hidden>
+            <input type="date" name="date" aria-label="Jour souhaité" aria-describedby="k-date-erreur" />
+          </div>
+          <p class="champ__erreur" id="k-date-erreur" data-erreur="date_souhaitee"></p>
+          <p class="jours__aide" data-sur-commande hidden></p>
+        </fieldset>
+        <!-- Champ piège : masqué aux visiteurs et aux lecteurs d'écran, rempli par les robots -->
+        <div class="commande__piege" aria-hidden="true">
+          <label for="k-site-web">Site web</label>
+          <input id="k-site-web" name="site_web" type="text" tabindex="-1" autocomplete="off" />
+        </div>
+        <div class="commande__alerte" role="alert" data-alerte hidden>
+          <p data-alerte-texte></p>
+          <a class="lien-fleche" target="_blank" rel="noopener" data-secours>
+            <Icone nom="whatsapp" taille={18} /> Envoyer sur WhatsApp
+            <span class="visuellement-cache">(nouvelle fenêtre)</span>
+          </a>
+        </div>
+        <button type="submit" class="commande__action" data-envoyer></button>
+        <p class="feuille__accord">
+          En envoyant, vous acceptez la{' '}
+          <a href="/confidentialite" target="_blank">politique de confidentialité<span class="visuellement-cache"> (nouvelle fenêtre)</span></a>.
+        </p>
+        <button type="button" class="feuille__retour" data-revenir>Retour</button>
+      </form>
+    </dialog>
+
+    <section class="commande__fin fond-fonce" data-fin hidden>
+      <div class="commande__fin-contenu">
+        <svg class="commande__coche" viewBox="0 0 84 84" fill="none" aria-hidden="true">
+          <circle cx="42" cy="42" r="40"></circle><path d="M26 43l11 11 21-23"></path>
+        </svg>
+        <h2 class="commande__fin-titre" tabindex="-1" data-fin-titre></h2>
+        <p>Nous vous appelons pour confirmer.<span data-fin-suivi hidden> Vous suivrez chaque étape dans WhatsApp.</span></p>
+        <p class="commande__recapitulatif"><strong data-fin-numero></strong> · <span data-fin-total></span><br /><span data-fin-jour></span></p>
+        <ol class="etapes" role="list">
+          <li class="etapes__faite">Commande reçue</li>
+          <li>Confirmée par téléphone</li>
+          <li data-fin-etape></li>
+        </ol>
+        <a class="commande__action" href={`https://wa.me/${WHATSAPP}`} data-fin-whatsapp>Retour à WhatsApp</a>
+        <button type="button" class="feuille__retour" data-nouvelle>Nouvelle commande</button>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/commande';
+</script>

@@ -1,9 +1,10 @@
-// Rubrique Commandes de /admin : commandes du panier de la page Distribution, avancement et note interne.
+// Rubrique Commandes de /admin : commandes des pages Distribution et /commande, avancement et note interne.
 // Les commandes ne sont jamais créées ni supprimées ici : insertion par l'Edge Function commander.
 // Une commande reprise par Madal One (ref_erp) avance dans Madal One : son statut n'est plus modifiable ici.
 
 import { messageErreur, supabase } from './client';
 import { annoncer, dateHeure, el, prix } from './dom';
+import { formatDate } from '../../lib/format';
 import { nomLigne, totalPanier } from '../../lib/formes';
 import type { Tables } from '../../lib/database.types';
 
@@ -117,7 +118,7 @@ export async function afficherCommandes(zone: HTMLElement): Promise<void> {
     el(
       'p',
       { class: 'admin-rubrique__aide' },
-      'Commandes passées avec le panier de la page Distribution. Appelez le client pour confirmer la disponibilité, le prix final et la livraison.',
+      'Commandes passées sur les pages Distribution et Commander. Appelez le client pour confirmer la disponibilité, le prix final et la livraison.',
     ),
     el('div', { class: 'admin-filtres' }, filtreStatut, recherche),
     liste,
@@ -182,6 +183,10 @@ function afficherDetail(zone: HTMLElement, commande: Commande): void {
         el('a', { href: `https://wa.me/${numero}`, target: '_blank', rel: 'noopener' }, 'WhatsApp'),
       ),
       ligne('Remise', commande.mode === 'livraison' ? `Livraison : ${commande.quartier}` : 'Retrait sur place'),
+      ligne(
+        'Jour souhaité',
+        commande.date_souhaitee === null ? 'non précisé' : formatDate(new Date(commande.date_souhaitee)),
+      ),
       ligne(
         'Produits',
         el(
