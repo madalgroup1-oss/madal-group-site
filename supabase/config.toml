@@ -395,6 +395,13 @@ verify_jwt = false
 [functions.rebuild]
 verify_jwt = false
 
+[functions.commander]
+verify_jwt = false
+
+# Authentification par signature HMAC dans la fonction (appel de serveur à serveur)
+[functions.liaison-madal-one]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327
