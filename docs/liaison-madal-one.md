@@ -72,3 +72,14 @@ La signature porte sur les octets exacts du corps envoyé.
 - Formes réellement vendues pour chaque produit, et leur prix.
 - Zones et frais de livraison.
 - Personne chargée de valider les commandes dans Madal One.
+
+## Commande directe et suivi WhatsApp (28/12/2026, développé, non publié)
+
+- Page `/commande/` : choix des produits, livraison ou retrait, jour souhaité. Même panier et mêmes contrôles que la page Distribution.
+- Madal One envoie un lien personnel `https://www.madalgroup.ci/commande/#c=<jeton>` (22 caractères). La partie après `#` n'est jamais transmise au serveur web ; la page la retire de la barre d'adresse et ne l'envoie qu'à la fonction `commander`. La base ne garde que l'empreinte SHA-256 du jeton (`commandes.client_hash`).
+- `commander`, action `reconnaitre` : rend le prénom, la commune, le téléphone masqué et les derniers produits (commande non annulée de moins d'un an). `reprendre: true` réutilise les coordonnées côté serveur, sans les afficher.
+- `cle_envoi` : le même envoi répété après une coupure rend la commande déjà enregistrée.
+- `lire_commandes` rend deux champs de plus par commande : `date_souhaitee` (AAAA-MM-JJ ou vide) et `client_hash` (empreinte ou vide). Madal One compare l'empreinte à celles des jetons qu'il a envoyés pour retrouver la conversation.
+- Suivi, éteint par défaut dans Madal One : reçue, confirmée, en route ou prête, livrée (bon de livraison facturé). Uniquement aux clients venus par leur lien, jamais après un STOP, jamais en double. Une annulation n'est pas annoncée : l'équipe appelle.
+
+Choix de MADAL GROUP du 28/12/2026 (`src/lib/jours.ts`) : commande du jour même avant 10 h ; du lundi au vendredi hors jours fériés à date fixe ; produit « sur commande » proposé dès le jour ouvré suivant.

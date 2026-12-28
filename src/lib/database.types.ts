@@ -127,9 +127,12 @@ export type Database = {
       }
       commandes: {
         Row: {
+          cle_envoi: string | null
+          client_hash: string | null
           commentaire: string | null
           consentement: boolean
           cree_le: string
+          date_souhaitee: string | null
           id: string
           ip_hash: string | null
           mode: Database["public"]["Enums"]["mode_remise"]
@@ -146,9 +149,12 @@ export type Database = {
           transmise_le: string | null
         }
         Insert: {
+          cle_envoi?: string | null
+          client_hash?: string | null
           commentaire?: string | null
           consentement: boolean
           cree_le?: string
+          date_souhaitee?: string | null
           id?: string
           ip_hash?: string | null
           mode: Database["public"]["Enums"]["mode_remise"]
@@ -165,9 +171,12 @@ export type Database = {
           transmise_le?: string | null
         }
         Update: {
+          cle_envoi?: string | null
+          client_hash?: string | null
           commentaire?: string | null
           consentement?: boolean
           cree_le?: string
+          date_souhaitee?: string | null
           id?: string
           ip_hash?: string | null
           mode?: Database["public"]["Enums"]["mode_remise"]
