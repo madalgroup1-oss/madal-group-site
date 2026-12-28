@@ -4,25 +4,29 @@ import Base from '../layouts/Base.astro';
 import EntetePage from '../components/EntetePage.astro';
 import SectionDemande from '../components/SectionDemande.astro';
 import CarteProduit from '../components/CarteProduit.astro';
+import FicheProduit from '../components/FicheProduit.astro';
+import Panier from '../components/Panier.astro';
+import '../styles/distribution.css';
 import Filtres from '../components/Filtres.astro';
 import Icone from '../components/Icone.astro';
 import { POLES_DETAILS } from '../data/groupe';
 import { LOGO_ALLO_LAPINS, TEXTE_ALLO_LAPINS, VISUEL_ALLO_LAPINS, VISUELS_FAMILLES } from '../data/landings';
 import { lienWhatsApp } from '../lib/coordonnees';
 import { formatDate, formatPrix } from '../lib/format';
-import { listerFamilles, listerProduits, promotionsEnCours } from '../lib/supabase';
+import { listerFamilles, listerProduitsVendus, promotionsEnCours } from '../lib/supabase';
 
 const pole = POLES_DETAILS.find((element) => element.cle === 'distribution');
 if (!pole) throw new Error('Pôle distribution introuvable dans data/groupe.ts');
 
 const [familles, produits, promotions] = await Promise.all([
   listerFamilles(),
-  listerProduits(),
+  listerProduitsVendus(),
   promotionsEnCours(),
 ]);
 
 // Promotion liée à un produit : on affiche le nom du produit à côté du titre
 const nomProduit = new Map(produits.map((produit) => [produit.id, produit.nom]));
+const famillesVendues = new Set(produits.map((produit) => produit.famille?.slug));
 const commandeAllo = lienWhatsApp('Allô Lapins & Volailles by MG', 'Je souhaite passer une commande.');
 ---
 
@@ -40,11 +44,11 @@ const commandeAllo = lienWhatsApp('Allô Lapins & Volailles by MG', 'Je souhaite
     domaines={pole.domaines}
     texte={pole.texte}
   >
-    <a class="bouton" href={lienWhatsApp(pole.nom, 'Je souhaite passer une commande.')} target="_blank" rel="noopener">
+    <a class="bouton" href="#catalogue">Choisir mes produits</a>
+    <a class="bouton bouton--contour" href={lienWhatsApp(pole.nom, 'Je souhaite passer une commande.')} target="_blank" rel="noopener">
       <Icone nom="whatsapp" taille={18} />
       Commander<span class="visuellement-cache"> sur WhatsApp (nouvelle fenêtre)</span>
     </a>
-    <a class="bouton bouton--contour" href="#catalogue">Voir le catalogue</a>
   </EntetePage>
 
   <!-- 5. Promotions : bandeau masqué s'il n'y en a aucune (placé en tête pour être vu) -->
@@ -76,6 +80,74 @@ const commandeAllo = lienWhatsApp('Allô Lapins & Volailles by MG', 'Je souhaite
     )
   }
 
+  <!-- 4. Catalogue (saisi dans /admin) : défilé de produits, filtre par famille, panier -->
+  <section class="section fond-fonce defile" id="catalogue" aria-labelledby="catalogue-titre" data-filtres data-defile>
+    <div class="conteneur section__contenu">
+      <div class="entete-ligne">
+        <div class="entete-section" data-apparition>
+          <p class="etiquette">Catalogue</p>
+          <h2 id="catalogue-titre">Choisissez, commandez</h2>
+          <p>Touchez un produit pour choisir sa forme et sa quantité, puis envoyez votre commande.</p>
+        </div>
+        <div class="defile__commandes" data-defile-commandes hidden>
+          <button type="button" class="defile__bouton defile__fleche" aria-label="Produit précédent" data-defile-precedent>
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+          </button>
+          <button type="button" class="defile__bouton defile__fleche" aria-label="Mettre le défilement en pause" data-defile-pause>
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+              <path class="defile__arret" d="M9 6v12M15 6v12"></path>
+              <path class="defile__lecture" d="M8 5l11 7-11 7z"></path>
+            </svg>
+          </button>
+          <button type="button" class="defile__bouton defile__fleche" aria-label="Produit suivant" data-defile-suivant>
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+          </button>
+          <button type="button" class="bouton bouton--contour bouton--compact" aria-pressed="false" data-defile-grille>
+            Tout afficher
+          </button>
+        </div>
+      </div>
+      {
+        produits.length > 0 && (
+          <Filtres
+            nom="famille"
+            libelle="Filtrer par famille de produits"
+            tous="Toutes les familles"
+            options={familles
+              .filter((famille) => famillesVendues.has(famille.slug))
+              .map((famille) => ({ valeur: famille.slug, libelle: famille.nom }))}
+          />
+        )
+      }
+      <p class="visuellement-cache" aria-live="polite" data-filtres-compte></p>
+      <noscript>
+        <p>
+          Le panier nécessite JavaScript. Vous pouvez commander au 07 87 45 76 18 ou sur{' '}
+          <a href={lienWhatsApp(pole.nom, 'Je souhaite passer une commande.')}>WhatsApp</a>.
+        </p>
+      </noscript>
+    </div>
+    {
+      produits.length > 0 ? (
+        <ul class="defile__liste" data-defile-liste>
+          {produits.map((produit) => (
+            <li data-element data-f-famille={produit.famille?.slug ?? ''}>
+              <CarteProduit produit={produit} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div class="conteneur">
+          <p class="bloc-a-fournir">
+            <span class="a-fournir">
+              [À FOURNIR : catalogue Distribution (nom, famille, formes de vente, photo, prix), saisi dans /admin]
+            </span>
+          </p>
+        </div>
+      )
+    }
+  </section>
+
   <!-- 2. Familles de produits -->
   <section class="section" aria-labelledby="familles-titre">
     <div class="conteneur section__contenu">
@@ -89,7 +161,7 @@ const commandeAllo = lienWhatsApp('Allô Lapins & Volailles by MG', 'Je souhaite
             const affichage = VISUELS_FAMILLES[famille.slug];
             return (
               <li>
-                <a class="famille" href={`?famille=${famille.slug}#catalogue`}>
+                <a class="famille" href={famillesVendues.has(famille.slug) ? `?famille=${famille.slug}#catalogue` : '#demande'}>
                   <span class="etiquette">{String(index + 1).padStart(2, '0')}</span>
                   {affichage?.visuel ? (
                     <span class="famille__visuel angle-coupe">
@@ -108,7 +180,7 @@ const commandeAllo = lienWhatsApp('Allô Lapins & Volailles by MG', 'Je souhaite
                   )}
                   <span class="famille__nom">{famille.nom}</span>
                   <span class="famille__lien">
-                    Voir les produits <Icone nom="fleche" taille={16} />
+                    {famillesVendues.has(famille.slug) ? 'Voir les produits' : 'Demander un devis'} <Icone nom="fleche" taille={16} />
                   </span>
                 </a>
               </li>
@@ -146,46 +218,6 @@ const commandeAllo = lienWhatsApp('Allô Lapins & Volailles by MG', 'Je souhaite
     </div>
   </section>
 
-  <!-- 4. Catalogue (saisi dans /admin), filtre par famille -->
-  <section class="section" id="catalogue" aria-labelledby="catalogue-titre" data-filtres>
-    <div class="conteneur section__contenu">
-      <div class="entete-section" data-apparition>
-        <p class="etiquette">Catalogue</p>
-        <h2 id="catalogue-titre">Nos produits</h2>
-      </div>
-      {
-        produits.length > 0 ? (
-          <>
-            <Filtres
-              nom="famille"
-              libelle="Filtrer par famille de produits"
-              tous="Toutes les familles"
-              options={familles.map((famille) => ({ valeur: famille.slug, libelle: famille.nom }))}
-            />
-            <p class="visuellement-cache" aria-live="polite" data-filtres-compte></p>
-            <ul class="catalogue">
-              {produits.map((produit) => (
-                <li data-element data-f-famille={produit.famille?.slug ?? ''}>
-                  <CarteProduit produit={produit} />
-                </li>
-              ))}
-            </ul>
-            <p class="bloc-a-fournir" data-filtres-vide hidden>
-              Aucun produit dans cette famille pour le moment.
-            </p>
-          </>
-        ) : (
-          <p class="bloc-a-fournir" data-apparition>
-            <span class="a-fournir">
-              [À FOURNIR : catalogue Distribution (nom, famille, conditionnement, photo, prix), saisi dans
-              /admin]
-            </span>
-          </p>
-        )
-      }
-    </div>
-  </section>
-
   <!-- 6. Demande de devis ou commande : formulaire, pôle Distribution pré-sélectionné -->
   <SectionDemande
     pole="distribution"
@@ -193,7 +225,14 @@ const commandeAllo = lienWhatsApp('Allô Lapins & Volailles by MG', 'Je souhaite
     etiquette="Devis ou commande"
     texte="Décrivez votre besoin ou votre commande. Votre demande arrive directement à l'équipe Madal Distribution."
   />
+
+  {produits.map((produit) => <FicheProduit produit={produit} />)}
+  {produits.length > 0 && <Panier promotions={promotions.length > 0} />}
 </Base>
+
+<script>
+  import '../scripts/defile';
+</script>
 
 <style>
   /* ---------- Promotions ---------- */
@@ -354,16 +393,6 @@ const commandeAllo = lienWhatsApp('Allô Lapins & Volailles by MG', 'Je souhaite
     margin-top: var(--espace-2);
   }
 
-  /* ---------- Catalogue ---------- */
-  .catalogue {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
-    gap: var(--espace-3);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
   @media (max-width: 899px) {
     .allo {
       grid-template-columns: minmax(0, 1fr);
@@ -386,11 +415,6 @@ const commandeAllo = lienWhatsApp('Allô Lapins & Volailles by MG', 'Je souhaite
 
     .famille__lien {
       font-size: var(--taille-texte-petit);
-    }
-
-    .catalogue {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--espace-2);
     }
   }
 </style>

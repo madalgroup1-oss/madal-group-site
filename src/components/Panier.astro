@@ -1,0 +1,120 @@
+---
+// Panier de la page Distribution : barre fixe, relecture de la commande, coordonnées et envoi à
+// l'Edge Function commander. Sans paiement en ligne. Comportement : src/scripts/panier.ts
+import Icone from './Icone.astro';
+import { ADRESSE } from '../lib/coordonnees';
+
+interface Props {
+  /** Des promotions sont en cours : le client est prévenu qu'elles sont appliquées à la confirmation. */
+  promotions?: boolean;
+}
+
+const { promotions = false } = Astro.props;
+const base = import.meta.env.PUBLIC_SUPABASE_URL;
+---
+
+<div data-panier data-url-commande={`${base}/functions/v1/commander`}>
+  <p class="visuellement-cache" role="status" data-panier-annonce></p>
+
+  <div class="barre-panier" role="region" aria-label="Ma commande" data-barre hidden>
+    <div class="conteneur barre-panier__contenu">
+      <p class="barre-panier__texte">
+        <strong data-barre-total></strong>
+        <span data-barre-compte></span>
+      </p>
+      <button type="button" class="bouton" aria-haspopup="dialog" data-ouvre-panier>
+        <Icone nom="panier" taille={18} /> Voir ma commande
+      </button>
+    </div>
+  </div>
+
+  <dialog class="fenetre panier" aria-labelledby="panier-titre" data-panier-fenetre>
+    <button type="button" class="fenetre__fermer" aria-label="Fermer" data-fermer>
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+    </button>
+
+    <div class="panier__contenu" data-panier-saisie>
+      <h2 id="panier-titre" class="panier__titre" tabindex="-1">Ma commande</h2>
+      <ul class="panier__lignes" data-panier-lignes></ul>
+      <p class="panier__total"><span>Total estimé</span> <strong data-panier-total></strong></p>
+      <p class="panier__note">
+        Hors livraison. Rien n'est payé en ligne : nous vous confirmons la disponibilité et le prix final.
+        {promotions && ' Les promotions en cours sont appliquées à la confirmation.'}
+      </p>
+
+      <form class="panier__formulaire" novalidate data-panier-formulaire>
+        <h3>Vos coordonnées</h3>
+        <div class="champ">
+          <label for="c-nom">Nom *</label>
+          <input id="c-nom" name="nom" type="text" autocomplete="name" maxlength="100" aria-describedby="c-nom-erreur" />
+          <p class="champ__erreur" id="c-nom-erreur" data-erreur="nom"></p>
+        </div>
+        <div class="champ">
+          <label for="c-telephone">Téléphone *</label>
+          <input
+            id="c-telephone"
+            name="telephone"
+            type="tel"
+            autocomplete="tel"
+            placeholder="07 00 00 00 00"
+            maxlength="20"
+            aria-describedby="c-telephone-erreur"
+          />
+          <p class="champ__erreur" id="c-telephone-erreur" data-erreur="telephone"></p>
+        </div>
+        <fieldset class="panier__mode">
+          <legend>Comment recevoir votre commande ? *</legend>
+          <label class="case"><input type="radio" name="mode" value="livraison" checked /> Livraison</label>
+          <label class="case"><input type="radio" name="mode" value="retrait" /> Retrait : {ADRESSE}</label>
+        </fieldset>
+        <div class="champ" data-champ-quartier>
+          <label for="c-quartier">Commune et quartier *</label>
+          <input id="c-quartier" name="quartier" type="text" maxlength="150" aria-describedby="c-quartier-erreur" />
+          <p class="champ__erreur" id="c-quartier-erreur" data-erreur="quartier"></p>
+        </div>
+        <div class="champ">
+          <label for="c-commentaire">Précisions</label>
+          <textarea id="c-commentaire" name="commentaire" rows="3" maxlength="1000"></textarea>
+        </div>
+        <!-- Champ piège : masqué aux visiteurs et aux lecteurs d'écran, rempli par les robots -->
+        <div class="panier__piege" aria-hidden="true">
+          <label for="c-site-web">Site web</label>
+          <input id="c-site-web" name="site_web" type="text" tabindex="-1" autocomplete="off" />
+        </div>
+        <div class="champ">
+          <div class="case">
+            <input id="c-consentement" name="consentement" type="checkbox" aria-describedby="c-consentement-erreur" />
+            <label for="c-consentement">
+              J'accepte la <a href="/confidentialite" target="_blank">politique de confidentialité<span class="visuellement-cache"> (nouvelle fenêtre)</span></a> de MADAL GROUP. *
+            </label>
+          </div>
+          <p class="champ__erreur" id="c-consentement-erreur" data-erreur="consentement"></p>
+        </div>
+        <div class="panier__alerte" role="alert" data-panier-alerte hidden>
+          <p data-panier-alerte-texte></p>
+          <a class="lien-fleche" target="_blank" rel="noopener" data-secours>
+            <Icone nom="whatsapp" taille={18} /> Envoyer ma commande sur WhatsApp
+            <span class="visuellement-cache">(nouvelle fenêtre)</span>
+          </a>
+        </div>
+        <button type="submit" class="bouton panier__envoi" data-envoyer>Envoyer ma commande</button>
+      </form>
+    </div>
+
+    <div class="panier__contenu" data-panier-confirmation hidden>
+      <span class="panier__coche"><Icone nom="coche" taille={28} /></span>
+      <h2 class="panier__titre" tabindex="-1" data-confirmation-titre>Commande enregistrée</h2>
+      <p>Votre numéro : <strong data-confirmation-numero></strong></p>
+      <p>Total estimé : <strong data-confirmation-total></strong></p>
+      <p>Nous vous contactons pour confirmer. Pour aller plus vite, envoyez-nous aussi la commande sur WhatsApp.</p>
+      <a class="bouton" target="_blank" rel="noopener" data-confirmation-whatsapp>
+        <Icone nom="whatsapp" taille={18} /> Envoyer sur WhatsApp
+        <span class="visuellement-cache">(nouvelle fenêtre)</span>
+      </a>
+    </div>
+  </dialog>
+</div>
+
+<script>
+  import '../scripts/panier';
+</script>

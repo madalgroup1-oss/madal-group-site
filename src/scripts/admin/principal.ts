@@ -3,6 +3,7 @@
 
 import { messageErreur, supabase } from './client';
 import { el } from './dom';
+import { afficherCommandes } from './commandes';
 import { afficherDemandes } from './demandes';
 import { afficherListe } from './edition';
 import { initialiserPublication } from './publication';
@@ -10,7 +11,11 @@ import { RUBRIQUES } from './rubriques';
 
 type Vue = 'chargement' | 'connexion' | 'nouveau-mdp' | 'espace';
 
-const ONGLETS = [{ cle: 'demandes', titre: 'Demandes' }, ...RUBRIQUES.map(({ cle, titre }) => ({ cle, titre }))];
+const ONGLETS = [
+  { cle: 'demandes', titre: 'Demandes' },
+  { cle: 'commandes', titre: 'Commandes' },
+  ...RUBRIQUES.map(({ cle, titre }) => ({ cle, titre })),
+];
 
 let espaceInitialise = false;
 let recuperation = false;
@@ -43,6 +48,10 @@ async function afficherOnglet(): Promise<void> {
   });
   if (cle === 'demandes') {
     await afficherDemandes(zone);
+    return;
+  }
+  if (cle === 'commandes') {
+    await afficherCommandes(zone);
     return;
   }
   const rubrique = RUBRIQUES.find((element) => element.cle === cle);

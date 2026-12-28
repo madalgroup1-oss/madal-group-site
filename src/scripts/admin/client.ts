@@ -21,7 +21,7 @@ export function urlMedia(chemin: string): string {
 /** Message lisible pour une erreur Supabase. */
 export function messageErreur(erreur: { message?: string; code?: string } | null | undefined): string {
   if (!erreur) return 'Erreur inconnue.';
-  if (erreur.code === '23505') return 'Cette adresse (slug) est déjà utilisée : choisissez-en une autre.';
+  if (erreur.code === '23505') return 'Cette adresse, ce nom ou ce code est déjà utilisé : choisissez-en un autre.';
   if (erreur.code === '42501') return 'Action refusée : ce compte n’a pas les droits d’administration.';
   if (erreur.code === '23503') return 'Élément encore utilisé ailleurs : impossible de le supprimer.';
   if (erreur.code === '23514') return 'Une valeur ne respecte pas les règles (longueur, montant…).';

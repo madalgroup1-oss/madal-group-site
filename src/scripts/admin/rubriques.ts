@@ -5,6 +5,7 @@ import { messageErreur, supabase } from './client';
 import type { Ligne, Option } from './champs';
 import { dateCourte, prix } from './dom';
 import type { Rubrique } from './edition';
+import { DISPONIBILITE, prixForme } from '../../lib/formes';
 import { NOM_POLE, NOM_POLE_COURT, TYPE_SOLUTION } from '../../lib/libelles';
 
 const OPTIONS_POLES: Option[] = Object.entries(NOM_POLE).map(([valeur, libelle]) => ({ valeur, libelle }));
@@ -19,6 +20,8 @@ const RUBRIQUES_MAG: Record<string, string[]> = {
 const OPTIONS_RUBRIQUES_MAG: Option[] = Object.entries(RUBRIQUES_MAG).flatMap(([pole, rubriques]) =>
   rubriques.map((rubrique) => ({ valeur: rubrique, libelle: `${pole} · ${rubrique}` })),
 );
+
+const OPTIONS_DISPONIBILITE: Option[] = Object.entries(DISPONIBILITE).map(([valeur, libelle]) => ({ valeur, libelle }));
 
 const PERIODICITES: Option[] = ['mois', 'trimestre', 'semestre', 'an', 'mission'].map((valeur) => ({
   valeur,
@@ -67,33 +70,63 @@ export const RUBRIQUES: Rubrique[] = [
       ['ordre', true],
       ['nom', true],
     ],
-    aide: 'Catalogue de Madal Distribution. Sans prix, le site affiche « Prix sur demande ».',
+    aide: 'Catalogue de Madal Distribution. Les prix se saisissent dans l’onglet « Formes et prix ».',
     preparer: chargerFamilles,
     nouveau: () => ({ visible: true, ordre: 0 }),
     champs: [
       { nom: 'nom', libelle: 'Nom du produit', type: 'texte', requis: true, min: 2, max: 120, demi: true },
       { nom: 'famille_id', libelle: 'Famille', type: 'liste', requis: true, options: () => familles, demi: true },
       { nom: 'slug', libelle: 'Identifiant', type: 'slug', requis: true, source: 'nom', aide: 'Rempli automatiquement à partir du nom.' },
-      {
-        nom: 'conditionnement',
-        libelle: 'Conditionnement',
-        type: 'texte',
-        max: 120,
-        aide: 'Ex. « le kilo », « carton de 30 œufs ».',
-        demi: true,
-      },
-      { nom: 'prix_fcfa', libelle: 'Prix (FCFA)', type: 'prix', aide: 'Nombre entier, ex. 25000. Vide : « Prix sur demande ».', demi: true },
+      { nom: 'description', libelle: 'Description', type: 'zone', max: 400, aide: 'Facultatif. Deux lignes au plus, affichées dans la fiche.' },
       { nom: 'photo_path', libelle: 'Photo', type: 'image', dossier: 'produits' },
       { nom: 'visible', libelle: 'Visible sur le site', type: 'case' },
       { nom: 'ordre', libelle: 'Ordre', type: 'nombre', aide: AIDE_ORDRE },
     ],
     resume: (ligne) => ({
       titre: String(ligne.nom ?? ''),
-      details: [
-        libelleDe(familles, ligne.famille_id),
-        [ligne.conditionnement, prix(ligne.prix_fcfa as number | null)].filter(Boolean).join(' · '),
-      ],
+      details: [libelleDe(familles, ligne.famille_id)],
       etat: visibilite(ligne.visible),
+      image: (ligne.photo_path as string | null) ?? null,
+    }),
+  },
+
+  {
+    cle: 'formes',
+    titre: 'Formes et prix',
+    unElement: 'une forme',
+    table: 'produit_formes',
+    ordre: [
+      ['produit_id', true],
+      ['ordre', true],
+    ],
+    aide: 'Ce que le client peut commander : vivant, frais entier, découpé… Chaque produit commence avec une forme « Standard » ; renommez-la dès qu’il en a plusieurs. Un produit sans forme visible n’apparaît pas sur le site.',
+    preparer: chargerProduits,
+    nouveau: () => ({ visible: true, ordre: 0, unite: 'unité', disponibilite: 'disponible' }),
+    champs: [
+      { nom: 'produit_id', libelle: 'Produit', type: 'liste', requis: true, options: () => produits, demi: true },
+      { nom: 'nom', libelle: 'Forme', type: 'texte', requis: true, min: 2, max: 60, aide: 'Ex. « Vivant », « Frais entier », « Découpé ».', demi: true },
+      { nom: 'prix_fcfa', libelle: 'Prix (FCFA)', type: 'prix', aide: 'Nombre entier, ex. 3500. Vide : « Prix sur demande ».', demi: true },
+      { nom: 'unite', libelle: 'Vendu par', type: 'texte', requis: true, max: 40, aide: 'Ex. « unité », « kg », « carton de 30 œufs ».', demi: true },
+      { nom: 'disponibilite', libelle: 'Disponibilité', type: 'liste', requis: true, options: OPTIONS_DISPONIBILITE },
+      { nom: 'photo_path', libelle: 'Photo de cette forme', type: 'image', dossier: 'produits', aide: 'Facultative si le produit n’a qu’une forme : sa photo est alors reprise.' },
+      { nom: 'code_erp', libelle: 'Code Madal One', type: 'texte', max: 30, aide: 'Facultatif, ex. POULET-FRAIS. Avec un code, le prix et la disponibilité seront ceux de Madal One dès que la liaison sera active.' },
+      { nom: 'visible', libelle: 'Proposée à la vente', type: 'case' },
+      { nom: 'ordre', libelle: 'Ordre', type: 'nombre', aide: AIDE_ORDRE },
+    ],
+    valider: (valeurs) => {
+      if (valeurs.prix_fcfa === 0) return 'Un prix à 0 n’est pas accepté : laissez vide pour « Prix sur demande ».';
+      const code = valeurs.code_erp;
+      return typeof code === 'string' && !/^[A-Z0-9][A-Z0-9-]{1,29}$/.test(code)
+        ? 'Code Madal One : majuscules sans accent, chiffres et tirets uniquement (2 à 30 caractères).'
+        : '';
+    },
+    resume: (ligne) => ({
+      titre: `${libelleDe(produits, ligne.produit_id)} — ${String(ligne.nom ?? '')}`,
+      details: [
+        prixForme(ligne.prix_fcfa as number | null, String(ligne.unite ?? '')),
+        [libelleDe(OPTIONS_DISPONIBILITE, ligne.disponibilite), ligne.code_erp].filter(Boolean).join(' · '),
+      ],
+      etat: visibilite(ligne.visible, 'En vente', 'Masquée'),
       image: (ligne.photo_path as string | null) ?? null,
     }),
   },

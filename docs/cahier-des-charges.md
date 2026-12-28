@@ -25,9 +25,9 @@ Le site est le siège numérique de MADAL GROUP SARL : il présente le groupe, c
 
 ### Hors périmètre de la V1
 
-- Paiement en ligne et panier d'achat
+- Paiement en ligne (le panier sans paiement est ajouté : décision n° 11)
 - Espace client avec connexion
-- Connexion directe à l'ERP MADAL ONE (stock, prix en temps réel)
+- Connexion directe à l'ERP MADAL ONE (remplacée par une liaison indirecte : décision n° 12)
 - Version anglaise
 
 ## 2. Objectifs et cibles
@@ -368,3 +368,5 @@ Le site est généré en pages statiques et déployé automatiquement depuis Git
 | 8 | Le Mag | Rédigé et publié par l'administrateur |
 | 9 | Mise en ligne | Le plus tôt possible |
 | 10 | Charte | Couleurs complémentaires et style de la section 6 validés |
+| 11 | Panier (28 décembre 2026) | Page Distribution : défilé de produits, formes de vente et panier ; commande enregistrée dans /admin et envoyée sur WhatsApp, sans paiement en ligne |
+| 12 | Madal One (28 décembre 2026) | Liaison avec l'ERP d'origine (one.madalgroup.ci) par l'intermédiaire de la base du site : `docs/liaison-madal-one.md` |
