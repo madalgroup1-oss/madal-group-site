@@ -4,14 +4,17 @@
 // 1. Appel de serveur à serveur uniquement : aucun en-tête CORS, un navigateur ne peut pas l'utiliser.
 // 2. Signature HMAC-SHA256 de « horodatage.corps » avec le secret MADAL_ONE_SECRET.
 // 3. Horodatage de plus de 5 minutes refusé (rejeu d'un ancien message).
-// 4. Quatre actions, chacune répétable sans effet de bord.
+// 4. Chaque action est répétable sans effet de bord.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const ECART_MAXIMUM_S = 300;
-const TAILLE_MAXIMUM = 256 * 1024;
+const TAILLE_MAXIMUM = 1536 * 1024; // une photo de 1 Mo en base64, ou 500 fiches
+const PHOTO_MAXIMUM = 1024 * 1024;
 const PRODUITS_MAXIMUM = 500;
 const CODE = /^[A-Z0-9][A-Z0-9-]{1,29}$/;
+const CLE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const EMPREINTE = /^[0-9a-f]{32}$/;
 const NUMERO = /^WEB-\d{4}-\d{5,}$/;
 const DISPONIBILITES = ['disponible', 'stock_limite', 'sur_commande'];
 const STATUTS = ['confirmee', 'en_preparation', 'livree', 'annulee'];
@@ -59,6 +62,56 @@ function produitValide(produit: unknown): boolean {
   return typeof prix === 'number' && Number.isInteger(prix) && prix > 0 && prix <= 100_000_000;
 }
 
+const texteEntre = (valeur: unknown, mini: number, maxi: number): valeur is string =>
+  typeof valeur === 'string' && valeur.trim() === valeur && valeur.length >= mini && valeur.length <= maxi;
+
+function ficheValide(fiche: unknown): boolean {
+  if (!produitValide(fiche)) return false;
+  const f = fiche as Record<string, unknown>;
+  return (
+    typeof f.creer === 'boolean' &&
+    typeof f.en_vente === 'boolean' &&
+    texteEntre(f.cle, 2, 80) && CLE.test(f.cle) &&
+    texteEntre(f.nom, 2, 120) &&
+    texteEntre(f.forme, 2, 60) &&
+    texteEntre(f.unite, 1, 40) &&
+    (f.description === null || texteEntre(f.description, 1, 400)) &&
+    (f.famille === null || (texteEntre(f.famille, 1, 80) && CLE.test(f.famille))) &&
+    (f.photo === null || (typeof f.photo === 'string' && EMPREINTE.test(f.photo)))
+  );
+}
+
+/** Octets d'une image WebP, ou null : le type est lu dans le contenu, jamais cru sur parole. */
+function lireWebp(base64: unknown): Uint8Array | null {
+  if (typeof base64 !== 'string' || base64.length > Math.ceil(PHOTO_MAXIMUM / 3) * 4) return null;
+  let binaire: string;
+  try {
+    binaire = atob(base64);
+  } catch {
+    return null;
+  }
+  if (binaire.slice(0, 4) !== 'RIFF' || binaire.slice(8, 12) !== 'WEBP') return null;
+  return Uint8Array.from(binaire, (caractere) => caractere.charCodeAt(0));
+}
+
+/** Régénère le site si le catalogue affiché a changé. Vrai si une génération vient d'être lancée. */
+async function publierSite(): Promise<boolean> {
+  if ((await appeler('liaison_publication_attendue', {})) !== true) return false;
+  const hook = Deno.env.get('CLOUDFLARE_DEPLOY_HOOK');
+  let reussie = false;
+  if (hook) {
+    try {
+      reussie = (await fetch(hook, { method: 'POST' })).ok;
+    } catch (erreur) {
+      console.error('Cloudflare injoignable :', erreur instanceof Error ? erreur.name : 'erreur');
+    }
+  }
+  const message = reussie ? 'Catalogue mis à jour par Madal One.' : 'Catalogue Madal One : publication automatique en échec.';
+  const { error } = await supabase.from('publications').insert({ demandee_par: null, reussie, message });
+  if (error) throw new Error(`publications : ${error.message}`);
+  return reussie;
+}
+
 async function appeler(fonction: string, parametres: Record<string, unknown>): Promise<unknown> {
   const { data, error } = await supabase.rpc(fonction, parametres);
   if (error) throw new Error(`${fonction} : ${error.message}`);
@@ -90,6 +143,41 @@ async function traiter(message: Record<string, unknown>, horodatage: number): Pr
       });
       return repondre(200, { ok: true, bilan });
     }
+    case 'publier_fiches': {
+      const fiches = message.fiches;
+      if (!Array.isArray(fiches) || fiches.length === 0 || fiches.length > PRODUITS_MAXIMUM) {
+        return refuser(400, `De 1 à ${PRODUITS_MAXIMUM} fiches attendues.`);
+      }
+      const erreur = fiches.findIndex((fiche) => !ficheValide(fiche));
+      if (erreur !== -1) return refuser(400, `Fiche n° ${erreur + 1} invalide : aucune fiche modifiée.`);
+      if (new Set(fiches.map((fiche) => fiche.code)).size !== fiches.length) {
+        return refuser(400, 'Code en double : aucune fiche modifiée.');
+      }
+      const bilan = (await appeler('liaison_publier_fiches', {
+        p_emis_le: new Date(horodatage * 1000).toISOString(),
+        p_fiches: fiches,
+      })) as Record<string, unknown>;
+      if (bilan.perime === true) return refuser(409, 'Un envoi plus récent a déjà été reçu.');
+      return repondre(200, { ok: true, bilan });
+    }
+    case 'envoyer_photo': {
+      const { code, empreinte } = message;
+      if (typeof code !== 'string' || !CODE.test(code)) return refuser(400, 'Code invalide.');
+      if (typeof empreinte !== 'string' || !EMPREINTE.test(empreinte)) return refuser(400, 'Empreinte invalide.');
+      const octets = lireWebp(message.contenu);
+      if (octets === null) return refuser(400, 'Photo refusée : WebP de 1 Mo au plus.');
+      const chemin = `produits/${code.toLowerCase()}-${empreinte.slice(0, 12)}.webp`;
+      const { error } = await supabase.storage
+        .from('media')
+        .upload(chemin, octets, { contentType: 'image/webp', cacheControl: '31536000', upsert: true });
+      if (error) throw new Error(`dépôt de la photo : ${error.message}`);
+      const etat = await appeler('liaison_enregistrer_photo', { p_code: code, p_empreinte: empreinte, p_chemin: chemin });
+      return repondre(200, { ok: true, etat });
+    }
+    case 'lire_rayons':
+      return repondre(200, { ok: true, rayons: await appeler('liaison_lire_rayons', {}) });
+    case 'publier_site':
+      return repondre(200, { ok: true, lancee: await publierSite() });
     case 'lire_commandes':
       return repondre(200, { ok: true, commandes: await appeler('liaison_lire_commandes', {}) });
     case 'accuser_commande': {

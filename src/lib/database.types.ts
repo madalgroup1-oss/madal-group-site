@@ -19,6 +19,7 @@ export type Database = {
           cree_le: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cree_le?: string
           user_id: string
@@ -44,6 +45,7 @@ export type Database = {
           statut: Database["public"]["Enums"]["statut_article"]
           titre: string
         }
+        ComputedFields: never
         Insert: {
           corps_md?: string
           couverture_path?: string | null
@@ -86,6 +88,7 @@ export type Database = {
           quantite: number
           unite: string
         }
+        ComputedFields: never
         Insert: {
           code_erp?: string | null
           commande_id: string
@@ -148,6 +151,7 @@ export type Database = {
           total_estime_fcfa: number
           transmise_le: string | null
         }
+        ComputedFields: never
         Insert: {
           cle_envoi?: string | null
           client_hash?: string | null
@@ -211,6 +215,7 @@ export type Database = {
           statut: Database["public"]["Enums"]["statut_demande"]
           telephone: string
         }
+        ComputedFields: never
         Insert: {
           consentement: boolean
           cree_le?: string
@@ -245,6 +250,79 @@ export type Database = {
         }
         Relationships: []
       }
+      erp_echanges: {
+        Row: {
+          a_publier_le: string | null
+          fiches_le: string | null
+          id: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          a_publier_le?: string | null
+          fiches_le?: string | null
+          id?: boolean
+        }
+        Update: {
+          a_publier_le?: string | null
+          fiches_le?: string | null
+          id?: boolean
+        }
+        Relationships: []
+      }
+      erp_formes: {
+        Row: {
+          creee: boolean
+          forme_id: string
+          recu: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          creee: boolean
+          forme_id: string
+          recu?: NonNullable<Json>
+        }
+        Update: {
+          creee?: boolean
+          forme_id?: string
+          recu?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "erp_formes_forme_id_fkey"
+            columns: ["forme_id"]
+            isOneToOne: true
+            referencedRelation: "produit_formes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      erp_produits: {
+        Row: {
+          cle: string
+          produit_id: string
+          recu: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          cle: string
+          produit_id: string
+          recu?: NonNullable<Json>
+        }
+        Update: {
+          cle?: string
+          produit_id?: string
+          recu?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "erp_produits_produit_id_fkey"
+            columns: ["produit_id"]
+            isOneToOne: true
+            referencedRelation: "produits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       familles_produits: {
         Row: {
           id: string
@@ -252,6 +330,7 @@ export type Database = {
           ordre: number
           slug: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           nom: string
@@ -280,6 +359,7 @@ export type Database = {
           tarif_fcfa: number | null
           visible: boolean
         }
+        ComputedFields: never
         Insert: {
           cree_le?: string
           description?: string | null
@@ -324,6 +404,7 @@ export type Database = {
           unite: string
           visible: boolean
         }
+        ComputedFields: never
         Insert: {
           code_erp?: string | null
           cree_le?: string
@@ -379,6 +460,7 @@ export type Database = {
           slug: string
           visible: boolean
         }
+        ComputedFields: never
         Insert: {
           conditionnement?: string | null
           cree_le?: string
@@ -430,6 +512,7 @@ export type Database = {
           titre: string
           visible: boolean
         }
+        ComputedFields: never
         Insert: {
           cree_le?: string
           date_debut: string
@@ -472,6 +555,7 @@ export type Database = {
           message: string | null
           reussie: boolean
         }
+        ComputedFields: never
         Insert: {
           demandee_le?: string
           demandee_par?: string | null
@@ -506,6 +590,7 @@ export type Database = {
           slug: string
           type: Database["public"]["Enums"]["type_solution"]
         }
+        ComputedFields: never
         Insert: {
           captures?: string[]
           cree_le?: string
@@ -547,7 +632,69 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      est_admin: { Args: never; Returns: boolean }
+      client_de_commande: { Args: { p_client_hash: string }; Returns: Json }
+      enregistrer_commande: {
+        Args: {
+          p_cle_envoi?: string
+          p_client_hash?: string
+          p_commentaire: string
+          p_consentement: boolean
+          p_date_souhaitee?: string
+          p_ip_hash: string
+          p_lignes: Json
+          p_mode: Database["public"]["Enums"]["mode_remise"]
+          p_nom: string
+          p_quartier: string
+          p_telephone: string
+        }
+        Returns: Json
+      }
+      erp_empreinte_catalogue: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      erp_mettre_en_vente: { Args: { p_forme_id: string }; Returns: string }
+      erp_place_photo: {
+        Args: { p_empreinte: string; p_forme_id: string }
+        Returns: string
+      }
+      erp_suivre: {
+        Args: { p_actuel: string; p_nouveau: string; p_recu: string }
+        Returns: string
+      }
+      est_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      liaison_accuser_commande: {
+        Args: { p_numero: string; p_ref_erp: string }
+        Returns: string
+      }
+      liaison_changer_statut: {
+        Args: {
+          p_numero: string
+          p_statut: Database["public"]["Enums"]["statut_commande"]
+        }
+        Returns: string
+      }
+      liaison_enregistrer_photo: {
+        Args: { p_chemin: string; p_code: string; p_empreinte: string }
+        Returns: string
+      }
+      liaison_lire_commandes: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      liaison_lire_rayons: { Args: Record<PropertyKey, never>; Returns: Json }
+      liaison_publication_attendue: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      liaison_publier_fiches: {
+        Args: { p_emis_le: string; p_fiches: Json }
+        Returns: Json
+      }
+      liaison_publier_produits: {
+        Args: { p_emis_le: string; p_produits: Json }
+        Returns: Json
+      }
     }
     Enums: {
       disponibilite_produit: "disponible" | "stock_limite" | "sur_commande"
@@ -698,7 +845,13 @@ export const Constants = {
       mode_remise: ["livraison", "retrait"],
       pole: ["consulting", "distribution", "technologie", "groupe"],
       statut_article: ["brouillon", "publie"],
-      statut_commande: ["recue", "confirmee", "en_preparation", "livree", "annulee"],
+      statut_commande: [
+        "recue",
+        "confirmee",
+        "en_preparation",
+        "livree",
+        "annulee",
+      ],
       statut_demande: ["nouvelle", "traitee", "convertie"],
       type_solution: [
         "logiciel",

@@ -70,7 +70,7 @@ export const RUBRIQUES: Rubrique[] = [
       ['ordre', true],
       ['nom', true],
     ],
-    aide: 'Catalogue de Madal Distribution. Les prix se saisissent dans l’onglet « Formes et prix ».',
+    aide: 'Catalogue de Madal Distribution. Un produit vendu depuis Madal One arrive ici tout seul ; un texte ou une photo que vous changez ici ne sera plus remplacé. Pour le retirer du site, décochez « Vendre sur le site » dans Madal One.',
     preparer: chargerFamilles,
     nouveau: () => ({ visible: true, ordre: 0 }),
     champs: [
@@ -109,7 +109,7 @@ export const RUBRIQUES: Rubrique[] = [
       { nom: 'unite', libelle: 'Vendu par', type: 'texte', requis: true, max: 40, aide: 'Ex. « unité », « kg », « carton de 30 œufs ».', demi: true },
       { nom: 'disponibilite', libelle: 'Disponibilité', type: 'liste', requis: true, options: OPTIONS_DISPONIBILITE },
       { nom: 'photo_path', libelle: 'Photo de cette forme', type: 'image', dossier: 'produits', aide: 'Facultative si le produit n’a qu’une forme : sa photo est alors reprise.' },
-      { nom: 'code_erp', libelle: 'Code Madal One', type: 'texte', max: 30, aide: 'Facultatif, ex. POULET-FRAIS. Avec un code, le prix et la disponibilité seront ceux de Madal One dès que la liaison sera active.' },
+      { nom: 'code_erp', libelle: 'Code Madal One', type: 'texte', max: 30, aide: 'Rempli par Madal One, ne pas modifier. Avec un code, le prix et la disponibilité viennent de Madal One.' },
       { nom: 'visible', libelle: 'Proposée à la vente', type: 'case' },
       { nom: 'ordre', libelle: 'Ordre', type: 'nombre', aide: AIDE_ORDRE },
     ],
