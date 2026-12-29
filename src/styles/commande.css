@@ -191,27 +191,40 @@ main > .commande {
   color: var(--vert-fonce);
 }
 
-.produit__bouton {
+.produit__reglage {
   position: absolute;
-  top: -28px;
+  top: -34px;
   right: 8px;
+  display: flex;
+  align-items: center;
+  background: var(--blanc);
+  border-radius: 99px;
+  box-shadow: 0 2px 8px rgba(7, 44, 22, 0.28);
+}
+
+.produit__quantite {
+  min-width: 24px;
+  font-size: 1.125rem;
+  font-weight: var(--graisse-gras);
+  text-align: center;
+  color: var(--vert-fonce);
+}
+
+.produit__bouton {
   width: var(--cible-tactile);
   height: var(--cible-tactile);
   padding: 0;
-  background: var(--blanc);
+  background: none;
   border: 0;
   border-radius: 50%;
-  box-shadow: 0 2px 8px rgba(7, 44, 22, 0.28);
   font-size: 1.5rem;
   font-weight: var(--graisse-demi);
   line-height: 1;
   color: var(--vert-fonce);
 }
 
-.produit--choisi .produit__bouton {
+.produit--choisi .produit__reglage {
   background: var(--vert-accent);
-  font-size: 1.125rem;
-  font-weight: var(--graisse-gras);
 }
 
 .disponibilite {
