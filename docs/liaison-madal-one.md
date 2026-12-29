@@ -6,7 +6,7 @@ Contrat d'échange entre www.madalgroup.ci et l'ERP Madal One d'origine (one.mad
 
 - Madal One appelle le site, jamais l'inverse. Aucune adresse de l'ERP n'est ouverte au site ni au public.
 - La base du site sert d'intermédiaire : si Madal One est arrêté, les commandes attendent et sont reprises ensuite.
-- Madal One n'envoie que le code, le prix public et la disponibilité. **Jamais** le prix d'achat, le CMUP, la marge ni la quantité en stock.
+- Madal One n'envoie que la fiche publique d'un produit, son prix public et sa disponibilité. **Jamais** le prix d'achat, le CMUP, la marge ni la quantité en stock.
 - Une commande du site arrive dans Madal One en **brouillon**. Une personne la valide avant tout bon de livraison.
 
 ## Qui décide de quoi
@@ -14,7 +14,9 @@ Contrat d'échange entre www.madalgroup.ci et l'ERP Madal One d'origine (one.mad
 | Donnée | Source |
 | --- | --- |
 | Prix et disponibilité d'une forme qui a un code | Madal One |
-| Nom, photo, description, ordre, visibilité | `/admin` du site |
+| Nom, forme, unité, description, rayon, photo d'un produit créé par Madal One | Madal One, jusqu'à modification dans `/admin` |
+| Nom, photo, description d'un produit créé dans `/admin`, ordre | `/admin` du site |
+| Mise en vente | Madal One (« Vendre sur le site ») ; `/admin` peut masquer en plus |
 | Prix et disponibilité d'une forme sans code | `/admin` du site |
 | Avancement d'une commande reprise par Madal One | Madal One |
 
@@ -33,6 +35,10 @@ La signature porte sur les octets exacts du corps envoyé.
 | Action | Champs | Réponse |
 | --- | --- | --- |
 | `publier_produits` | `produits` : liste de `code`, `disponibilite`, `prix_fcfa` (facultatif) | `bilan.mis_a_jour`, `bilan.codes_inconnus` |
+| `publier_fiches` | `fiches` : toutes les fiches qui ont un code (voir « Catalogue piloté ») | `bilan.etats`, `bilan.photos_attendues`, `bilan.rayons` |
+| `envoyer_photo` | `code`, `empreinte`, `contenu` (WebP en base64, 1 Mo au plus) | `etat`, ou `null` si la photo n'était pas attendue |
+| `lire_rayons` | aucun | `rayons` : `slug`, `nom` |
+| `publier_site` | aucun | `lancee` |
 | `lire_commandes` | aucun | `commandes` : 50 au plus, non encore reprises, ni livrées ni annulées |
 | `accuser_commande` | `numero`, `ref_erp` | `ok` |
 | `changer_statut` | `numero`, `statut` | `ok` |
@@ -83,3 +89,18 @@ La signature porte sur les octets exacts du corps envoyé.
 - Suivi, éteint par défaut dans Madal One : reçue, confirmée, en route ou prête, livrée (bon de livraison facturé). Uniquement aux clients venus par leur lien, jamais après un STOP, jamais en double. Une annulation n'est pas annoncée : l'équipe appelle.
 
 Choix de MADAL GROUP du 28/12/2026 (`src/lib/jours.ts`) : commande du jour même avant 10 h ; du lundi au vendredi hors jours fériés à date fixe ; produit « sur commande » proposé dès le jour ouvré suivant.
+
+## Catalogue piloté par Madal One (29/12/2026, développé, non installé)
+
+Base : `0008_catalogue_madal_one.sql`. Madal One : `commandes/catalogue.py`, `ui/catalogue_site.js`.
+
+- L'interrupteur « Vendre sur le site » de la fiche produit crée le code (`Pintade fraîche` → `PINTADE-FRAICHE`). Ce code ne change plus.
+- Une fiche porte `code`, `disponibilite`, `prix_fcfa` (facultatif), `creer`, `en_vente`, `cle` (nom en minuscules sans accent), `nom`, `forme`, `unite`, `description`, `famille` (slug du rayon), `photo` (empreinte ou `null`).
+- `publier_fiches` remplace `publier_produits`, gardée pour l'ancienne version de Madal One. Une forme créée par Madal One dont le code n'est plus envoyé est retirée de la vente.
+- Deux produits de même `cle` sont deux formes d'un seul produit. Un produit et une forme déjà saisis dans `/admin` sous le même nom sont reliés, jamais recréés.
+- `creer: false` : produit relié avant l'interrupteur. Seuls son prix et sa disponibilité suivent.
+- Une forme créée par Madal One n'est visible qu'avec un prix et une photo. États : `en_ligne`, `prix_manquant`, `photo_manquante`, `rayon_manquant`, `masquee`, `retiree`, `forme_prise`, `code_inconnu`.
+- Personnalisation : la base garde la dernière valeur reçue. Si la valeur du site en diffère, l'administrateur l'a changée et elle n'est plus remplacée.
+- `publier_site` régénère le site seulement si le catalogue affiché a changé, une fois par quart d'heure au plus. Un prix ou une disponibilité ne le demandent pas.
+
+**Ordre d'installation : le site d'abord** (base, puis fonction `liaison-madal-one`), Madal One ensuite. Dans l'ordre inverse, les prix ne seraient plus envoyés.
