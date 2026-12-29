@@ -85,7 +85,11 @@ const base = import.meta.env.PUBLIC_SUPABASE_URL;
                       <p class="produit__prix" data-prix></p>
                       <p class="disponibilite" data-disponibilite></p>
                     </div>
-                    <button type="button" class="produit__bouton" data-ajouter>+</button>
+                    <div class="produit__reglage">
+                      <button type="button" class="produit__bouton" data-retirer hidden>−</button>
+                      <span class="produit__quantite" aria-hidden="true" data-quantite hidden></span>
+                      <button type="button" class="produit__bouton" data-ajouter>+</button>
+                    </div>
                   </div>
                 </li>
               );

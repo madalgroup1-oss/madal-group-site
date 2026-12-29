@@ -187,9 +187,13 @@ function demarrer(racine: HTMLElement): void {
       etat.dataset.etat = vendues.length > 1 ? 'choix' : vendues[0].disponibilite;
       const quantite = Array.from(panier).reduce((n, [id, q]) => n + (formes.get(id)!.carte === carte ? q : 0), 0);
       carte.classList.toggle('produit--choisi', quantite > 0);
-      const bouton = carte.querySelector<HTMLElement>('.produit__bouton')!;
-      bouton.textContent = quantite === 0 ? '+' : String(quantite);
-      bouton.setAttribute(
+      const compteur = carte.querySelector<HTMLElement>('[data-quantite]')!;
+      compteur.hidden = quantite === 0;
+      compteur.textContent = String(quantite);
+      const retirer = carte.querySelector<HTMLElement>('[data-retirer]')!;
+      retirer.hidden = quantite === 0;
+      retirer.setAttribute('aria-label', `Retirer ${carte.dataset.produit} (${quantite} dans la commande)`);
+      carte.querySelector('.produit__bouton[data-ajouter]')!.setAttribute(
         'aria-label',
         `Ajouter ${carte.dataset.produit}${quantite === 0 ? '' : ` (${quantite} dans la commande)`}`,
       );
@@ -213,6 +217,14 @@ function demarrer(racine: HTMLElement): void {
     panier.set(forme.id, Math.min(QUANTITE_MAX, (panier.get(forme.id) ?? 0) + 1));
     actualiser();
     annoncer(`${nomForme(forme)} : ${panier.get(forme.id)}`);
+  }
+
+  function retirer(forme: Forme): void {
+    const suivante = (panier.get(forme.id) ?? 0) - 1;
+    if (suivante < 1) panier.delete(forme.id);
+    else panier.set(forme.id, suivante);
+    actualiser();
+    annoncer(suivante < 1 ? `${nomForme(forme)} retiré de la commande.` : `${nomForme(forme)} : ${suivante}`);
   }
 
   function elementLigne(forme: Forme, quantite: number): HTMLLIElement {
@@ -253,6 +265,19 @@ function demarrer(racine: HTMLElement): void {
         else if (vendues.length > 1) choisirForme(carte, vendues);
       }),
     ),
+  );
+
+  cartes.forEach((carte) =>
+    carte.querySelector('[data-retirer]')!.addEventListener('click', () => {
+      const choisies = Array.from(panier.keys(), (id) => formes.get(id)!).filter((forme) => forme.carte === carte);
+      // Plusieurs formes du même produit : le client choisit laquelle diminuer dans sa commande
+      if (choisies.length > 1) ouvrir('panier');
+      else if (choisies.length === 1) {
+        retirer(choisies[0]);
+        // Le bouton « − » disparaît à zéro : le focus passe au bouton « + »
+        if (!panier.has(choisies[0].id)) carte.querySelector<HTMLElement>('.produit__bouton[data-ajouter]')!.focus();
+      }
+    }),
   );
 
   function choisirForme(carte: HTMLElement, vendues: Forme[]): void {
