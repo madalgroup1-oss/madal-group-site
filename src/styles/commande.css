@@ -729,49 +729,30 @@ main > .commande:first-child {
   font-size: 1rem;
 }
 
-.etapes {
-  margin: var(--espace-4) 0 var(--espace-3);
-  padding: 0;
-  list-style: none;
+[data-fin-suivi],
+[data-fin-simple] {
+  margin-top: var(--espace-4);
+}
+
+.commande__suivi {
+  margin-bottom: var(--espace-3);
   font-size: 1rem;
 }
 
-.etapes li {
-  position: relative;
-  padding: 0 0 20px 34px;
+.commande__question {
+  margin-top: var(--espace-3);
+  font-size: 1rem;
+  text-align: center;
 }
 
-.etapes li::before {
-  content: '';
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  z-index: 1;
-  width: 16px;
-  height: 16px;
-  background: var(--vert-fonce);
-  border: 2px solid var(--sur-fonce-bordure-bouton);
-  border-radius: 50%;
-}
-
-.etapes li:not(:last-child)::after {
-  content: '';
-  position: absolute;
-  top: 12px;
-  bottom: -6px;
-  left: 11px;
-  width: 2px;
-  background: var(--sur-fonce-bordure);
-}
-
-.etapes .etapes__faite {
-  font-weight: var(--graisse-gras);
+.commande__question a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cible-tactile);
+  font-weight: var(--graisse-demi);
   color: var(--blanc);
-}
-
-.etapes .etapes__faite::before {
-  background: var(--vert-accent);
-  border-color: var(--vert-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .commande__fin .feuille__retour {
