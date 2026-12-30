@@ -26,3 +26,8 @@ export function formatDate(date: Date): string {
     timeZone: 'Africa/Abidjan',
   }).format(date);
 }
+
+/** Note moyenne : « 4,5 », « 5 ». */
+export function formatNote(note: number): string {
+  return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(note);
+}

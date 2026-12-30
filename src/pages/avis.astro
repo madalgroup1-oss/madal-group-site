@@ -1,0 +1,91 @@
+---
+// Avis d'un client livré, ouvert par le lien personnel envoyé après la livraison (/avis/#a=…).
+// Comportement : src/scripts/avis.ts · Contrat : docs/liaison-madal-one.md
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import '../styles/commande.css';
+import '../styles/avis.css';
+import logoDisque from '../assets/images/logo-disque.jpg';
+import { lienWhatsApp, TELEPHONES } from '../lib/coordonnees';
+
+const base = import.meta.env.PUBLIC_SUPABASE_URL;
+const NOTES = ['Très déçu', 'Déçu', 'Moyen', 'Satisfait', 'Très satisfait'];
+---
+
+<Base
+  titre="Votre avis — Madal Distribution"
+  description="Donnez votre avis sur votre commande livrée par Madal Distribution."
+  page="Votre avis"
+  noindex
+  epuree
+>
+  <div class="commande" data-avis data-url={`${base}/functions/v1/avis`}>
+    <header class="commande__entete fond-fonce">
+      <div class="conteneur">
+        <p class="commande__marque">
+          <Image src={logoDisque} alt="" width={32} height={32} densities={[1, 2]} class="commande__logo" />
+          Madal Distribution
+        </p>
+      </div>
+    </header>
+
+    <div class="avis-page">
+      <noscript><p>Cette page nécessite JavaScript. Vous pouvez nous appeler au {TELEPHONES[0].affiche}.</p></noscript>
+      <p role="status" data-chargement>Chargement…</p>
+
+      <form novalidate hidden data-formulaire>
+        <h1 tabindex="-1">Votre commande vous a-t-elle plu ?</h1>
+        <p class="avis-page__commande" data-commande-texte></p>
+
+        <fieldset class="avis-notes">
+          <legend class="visuellement-cache">Votre note, de 1 à 5 étoiles</legend>
+          <div class="avis-notes__rangee">
+            {
+              NOTES.map((libelle, rang) => (
+                <label>
+                  <input type="radio" name="note" value={rang + 1} data-libelle={libelle} aria-label={`${rang + 1} sur 5 : ${libelle.toLowerCase()}`} />
+                  <svg width="50" height="50" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2.2l3 6.3 6.9.9-5 4.8 1.2 6.9L12 17.8l-6.1 3.3 1.2-6.9-5-4.8 6.9-.9z" />
+                  </svg>
+                </label>
+              ))
+            }
+          </div>
+          <p class="avis-notes__choix" aria-hidden="true" data-choix>Touchez une étoile</p>
+        </fieldset>
+
+        <div class="champ">
+          <label for="a-commentaire">Un mot à ajouter ? (facultatif)</label>
+          <textarea id="a-commentaire" name="commentaire" rows="4" maxlength="600" placeholder="Produit, livraison, accueil…"></textarea>
+        </div>
+
+        <p class="avis-page__erreur" role="alert" data-erreur></p>
+        <button type="submit" class="bouton" data-envoyer>Envoyer</button>
+        <p class="feuille__accord">
+          Votre avis peut être publié sur le site, sans votre nom.<br />
+          <a href="/confidentialite" target="_blank">Politique de confidentialité<span class="visuellement-cache"> (nouvelle fenêtre)</span></a>
+        </p>
+      </form>
+
+      <section hidden data-merci>
+        <span class="avis-page__coche">
+          <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12.5l4.5 4.5L19 7.5"></path>
+          </svg>
+        </span>
+        <h2 tabindex="-1">Merci, votre avis est bien reçu</h2>
+        <p class="avis-page__commande"><a class="lien-fleche" href="/commande/">Commander à nouveau</a></p>
+      </section>
+
+      <section hidden data-invalide>
+        <h2 tabindex="-1">Ce lien n'est plus valable</h2>
+        <p class="avis-page__commande">Vous pouvez nous écrire votre avis directement.</p>
+        <a class="bouton" href={lienWhatsApp('Votre avis', 'Je souhaite donner mon avis sur ma commande.')}>Écrire sur WhatsApp</a>
+      </section>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import '../scripts/avis';
+</script>

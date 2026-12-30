@@ -76,6 +76,53 @@ export type Database = {
         }
         Relationships: []
       }
+      avis: {
+        Row: {
+          commande_id: string
+          commentaire: string | null
+          commune: string | null
+          id: string
+          jeton_hash: string
+          note: number | null
+          ouvert_le: string
+          recu_le: string | null
+          statut: Database["public"]["Enums"]["statut_avis"]
+          transmis_le: string | null
+        }
+        Insert: {
+          commande_id: string
+          commentaire?: string | null
+          commune?: string | null
+          id?: string
+          jeton_hash: string
+          note?: number | null
+          ouvert_le?: string
+          recu_le?: string | null
+          statut?: Database["public"]["Enums"]["statut_avis"]
+          transmis_le?: string | null
+        }
+        Update: {
+          commande_id?: string
+          commentaire?: string | null
+          commune?: string | null
+          id?: string
+          jeton_hash?: string
+          note?: number | null
+          ouvert_le?: string
+          recu_le?: string | null
+          statut?: Database["public"]["Enums"]["statut_avis"]
+          transmis_le?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "avis_commande_id_fkey"
+            columns: ["commande_id"]
+            isOneToOne: true
+            referencedRelation: "commandes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       commande_lignes: {
         Row: {
           code_erp: string | null
@@ -635,6 +682,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      avis_enregistrer: {
+        Args: { p_commentaire: string; p_jeton_hash: string; p_note: number }
+        Returns: string
+      }
+      avis_lire: { Args: { p_jeton_hash: string }; Returns: Json }
+      liaison_accuser_avis: { Args: { p_numero: string }; Returns: string }
+      liaison_lire_avis: { Args: never; Returns: Json }
+      liaison_ouvrir_avis: { Args: { p_jeton_hash: string; p_numero: string }; Returns: string }
+      liaison_regler_avis: {
+        Args: { p_numero: string; p_statut: Database["public"]["Enums"]["statut_avis"] }
+        Returns: string
+      }
+      resume_avis: { Args: never; Returns: Json }
       client_de_commande: { Args: { p_client_hash: string }; Returns: Json }
       enregistrer_commande: {
         Args: {
@@ -705,6 +765,7 @@ export type Database = {
       mode_remise: "livraison" | "retrait"
       pole: "consulting" | "distribution" | "technologie" | "groupe"
       statut_article: "brouillon" | "publie"
+      statut_avis: "attente" | "publie" | "refuse" | "essai"
       statut_commande:
         | "recue"
         | "confirmee"
@@ -849,6 +910,7 @@ export const Constants = {
       mode_remise: ["livraison", "retrait"],
       pole: ["consulting", "distribution", "technologie", "groupe"],
       statut_article: ["brouillon", "publie"],
+      statut_avis: ["attente", "publie", "refuse", "essai"],
       statut_commande: [
         "recue",
         "confirmee",

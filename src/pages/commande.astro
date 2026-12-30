@@ -6,12 +6,14 @@ import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Icone from '../components/Icone.astro';
 import '../styles/commande.css';
+import '../styles/avis.css';
 import logoDisque from '../assets/images/logo-disque.jpg';
 import partageCommande from '../assets/images/partage-commande.jpg';
 import { ADRESSE, HORAIRES, lienWhatsApp, TELEPHONES, WHATSAPP } from '../lib/coordonnees';
-import { listerProduitsVendus, urlMedia } from '../lib/supabase';
+import { formatNote } from '../lib/format';
+import { listerProduitsVendus, resumeAvis, urlMedia } from '../lib/supabase';
 
-const produits = await listerProduitsVendus();
+const [produits, avis] = await Promise.all([listerProduitsVendus(), resumeAvis()]);
 const base = import.meta.env.PUBLIC_SUPABASE_URL;
 ---
 
@@ -37,6 +39,16 @@ const base = import.meta.env.PUBLIC_SUPABASE_URL;
       </header>
 
       <div class="conteneur commande__contenu">
+        {
+          avis && (
+            <p class="commande__avis">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2.2l3 6.3 6.9.9-5 4.8 1.2 6.9L12 17.8l-6.1 3.3 1.2-6.9-5-4.8 6.9-.9z" />
+              </svg>
+              {formatNote(avis.moyenne)} sur 5, {avis.nombre} avis de clients
+            </p>
+          )
+        }
         <section class="reprise" aria-label="Votre dernière commande" data-reprise hidden>
           <span class="commande__pile" data-reprise-photos></span>
           <p class="reprise__texte"><strong>Comme avant</strong> <span data-reprise-lignes></span></p>

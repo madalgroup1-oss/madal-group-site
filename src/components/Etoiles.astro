@@ -1,0 +1,19 @@
+---
+// Note affichée en étoiles ; la valeur est toujours donnée en texte aux lecteurs d'écran.
+interface Props {
+  note: number;
+  taille?: number;
+}
+const { note, taille = 20 } = Astro.props;
+---
+
+<span class="etoiles">
+  <span class="visuellement-cache">{note} sur 5</span>
+  {
+    [1, 2, 3, 4, 5].map((rang) => (
+      <svg class:list={{ 'etoiles__vide': rang > note }} width={taille} height={taille} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2.2l3 6.3 6.9.9-5 4.8 1.2 6.9L12 17.8l-6.1 3.3 1.2-6.9-5-4.8 6.9-.9z" />
+      </svg>
+    ))
+  }
+</span>

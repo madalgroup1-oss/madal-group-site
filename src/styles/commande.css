@@ -7,7 +7,7 @@
 }
 
 /* La page n'a pas d'en-tête flottant : pas de réserve en haut */
-main > .commande {
+main > .commande:first-child {
   padding-top: 0;
 }
 

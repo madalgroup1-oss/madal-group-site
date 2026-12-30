@@ -9,8 +9,8 @@ export default defineConfig({
   trailingSlash: 'ignore',
   integrations: [
     sitemap({
-      // /admin n'apparaît jamais dans le plan du site
-      filter: (page) => !page.includes('/admin'),
+      // Ni /admin, ni /avis (page ouverte par un lien personnel) dans le plan du site
+      filter: (page) => !page.includes('/admin') && !page.includes('/avis'),
     }),
   ],
   image: {
