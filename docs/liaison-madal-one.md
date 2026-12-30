@@ -125,7 +125,7 @@ Base : `0011_avis.sql`. Site : fonction `avis`, page `/avis/#a=<jeton>` (`noinde
 | `accuser_avis` | `numero` | L'avis est rangé dans Madal One |
 | `regler_avis` | `numero`, `statut` (`publie`, `refuse`, `essai`) | Publie, écarte ou exclut ; régénère le site |
 
-- Aucun envoi automatique : un collègue touche « Demander son avis », jusqu'à 14 jours après la livraison. Un seul avis par commande.
+- La demande d'avis part de Madal One : à la main (« Demander son avis », jusqu'à 14 jours après la livraison) ou automatiquement, si le réglage est allumé, pour les clients venus par WhatsApp. Un seul avis par commande.
 - Le jeton se recalcule dans Madal One et n'y est jamais affiché ni enregistré : l'équipe ne peut pas noter à la place d'un client. Le site n'en garde que l'empreinte.
 - Seul le DG publie ou écarte. Sont publics : note, commentaire, commune. Jamais le nom.
 - La moyenne s'affiche à partir de 5 avis et compte toutes les notes, même non publiées, sauf les essais.

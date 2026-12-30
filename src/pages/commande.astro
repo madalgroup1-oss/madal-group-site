@@ -217,15 +217,25 @@ const base = import.meta.env.PUBLIC_SUPABASE_URL;
           <circle cx="42" cy="42" r="40"></circle><path d="M26 43l11 11 21-23"></path>
         </svg>
         <h2 class="commande__fin-titre" tabindex="-1" data-fin-titre></h2>
-        <p>Nous vous appelons pour confirmer.<span data-fin-suivi hidden> Vous suivrez chaque étape dans WhatsApp.</span></p>
-        <p class="commande__recapitulatif"><strong data-fin-numero></strong> · <span data-fin-total></span><br /><span data-fin-jour></span></p>
-        <ol class="etapes" role="list">
-          <li class="etapes__faite">Commande reçue</li>
-          <li>Confirmée par téléphone</li>
-          <li data-fin-etape></li>
-        </ol>
-        <a class="commande__action" href={`https://wa.me/${WHATSAPP}`} data-fin-whatsapp>Retour à WhatsApp</a>
-        <button type="button" class="feuille__retour" data-nouvelle>Nouvelle commande</button>
+        <p>Vous n'avez plus rien à faire : notre équipe vous appelle pour confirmer.</p>
+        <p class="commande__recapitulatif">
+          <strong>Commande <span data-fin-numero></span></strong><br />
+          <span data-fin-total></span><br />
+          <span data-fin-jour></span>
+        </p>
+        {/* Client venu de WhatsApp par son lien personnel : il est suivi dans sa conversation */}
+        <div data-fin-suivi hidden>
+          <p class="commande__suivi">Vous suivrez chaque étape dans WhatsApp.</p>
+          <a class="commande__action" href={`https://wa.me/${WHATSAPP}`}>Retour à WhatsApp</a>
+          <button type="button" class="feuille__retour" data-nouvelle>Nouvelle commande</button>
+        </div>
+        {/* Client venu de Messenger, de Facebook ou du site */}
+        <div data-fin-simple>
+          <a class="commande__action" href="/distribution">Terminer</a>
+          <p class="commande__question">
+            Une question ? <a href={lienWhatsApp('Bonjour, j\'ai une question sur ma commande.')} data-fin-question>Écrivez-nous sur WhatsApp</a>
+          </p>
+        </div>
       </div>
     </section>
   </div>

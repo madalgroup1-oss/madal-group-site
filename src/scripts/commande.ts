@@ -389,7 +389,6 @@ function demarrer(racine: HTMLElement): void {
     trouver('[data-champ="nom"]').hidden = connu !== null;
     trouver('[data-champ="telephone"]').hidden = connu !== null;
     trouver('[data-champ="quartier"]').hidden = !livraison || (connu !== null && connu.commune !== null);
-    trouver('[data-fin-etape]').textContent = livraison ? 'En route, puis livrée' : 'Prête à retirer';
   }
 
   function montrerJours(): void {
@@ -567,11 +566,18 @@ function demarrer(racine: HTMLElement): void {
   });
 
   function terminer(commande: { numero: string; lignes: LignePanier[] }, prenom: string, date: string): void {
-    trouver('[data-fin-titre]').textContent = `Merci ${prenom}, c'est commandé.`;
+    trouver('[data-fin-titre]').textContent = `Merci ${prenom}, votre commande est bien reçue.`;
+    const livraison = valeur('mode') === 'livraison';
     trouver('[data-fin-suivi]').hidden = jeton === '';
+    trouver('[data-fin-simple]').hidden = jeton !== '';
+    // Le numéro dans le message : l'équipe retrouve la commande, et le lien de commande n'est pas renvoyé
+    const question = trouver<HTMLAnchorElement>('[data-fin-question]');
+    const adresse = new URL(question.href);
+    adresse.searchParams.set('text', `Bonjour, j'ai une question sur ma commande ${commande.numero}.`);
+    question.href = adresse.href;
     trouver('[data-fin-numero]').textContent = commande.numero;
-    trouver('[data-fin-total]').textContent = `${totalPanier(commande.lignes)}${valeur('mode') === 'livraison' ? ' hors livraison' : ''}`;
-    trouver('[data-fin-jour]').textContent = `Jour souhaité : ${jourLong(date)}`;
+    trouver('[data-fin-total]').textContent = `${totalPanier(commande.lignes)}${livraison ? ', hors livraison' : ''}`;
+    trouver('[data-fin-jour]').textContent = `${livraison ? 'Livraison souhaitée' : 'Retrait souhaité'} : ${jourLong(date)}`;
     envoi = { contenu: '', cle: '' };
     panier.clear();
     actualiser();
