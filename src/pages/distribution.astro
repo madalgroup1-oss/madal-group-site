@@ -6,6 +6,7 @@ import SectionDemande from '../components/SectionDemande.astro';
 import CarteProduit from '../components/CarteProduit.astro';
 import FicheProduit from '../components/FicheProduit.astro';
 import Panier from '../components/Panier.astro';
+import AvisClients from '../components/AvisClients.astro';
 import '../styles/distribution.css';
 import Filtres from '../components/Filtres.astro';
 import Icone from '../components/Icone.astro';
@@ -147,6 +148,9 @@ const commandeAllo = lienWhatsApp('Allô Lapins & Volailles by MG', 'Je souhaite
       )
     }
   </section>
+
+  <!-- Avis des clients livrés : absent tant qu'aucun avis n'est publié -->
+  <AvisClients />
 
   <!-- 2. Familles de produits -->
   <section class="section" aria-labelledby="familles-titre">

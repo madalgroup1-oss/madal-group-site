@@ -105,7 +105,7 @@ Base : `0008_catalogue_madal_one.sql`. Madal One : `commandes/catalogue.py`, `ui
 
 **Ordre d'installation : le site d'abord** (base, puis fonction `liaison-madal-one`), Madal One ensuite. Dans l'ordre inverse, les prix ne seraient plus envoyés.
 
-## Origine des commandes (30/12/2026, développé, non installé)
+## Origine des commandes (en service depuis le 30/12/2026)
 
 Base : `0010_provenance.sql`. Site : `src/scripts/provenance.ts`. Madal One : `commandes/statistiques.py`.
 
@@ -113,3 +113,21 @@ Base : `0010_provenance.sql`. Site : `src/scripts/provenance.ts`. Madal One : `c
 - `facebook` : le visiteur arrive d'une page facebook.com, ou l'adresse porte `fbclid`. Seul ce mot est gardé, dans l'onglet.
 - Une commande passée par le lien personnel compte comme WhatsApp, sauf si le client a écrit « je viens de Facebook » dans les 30 jours (message déjà écrit dans le lien WhatsApp de la page Facebook). Un code promo cité dans ce message rattache la vente à sa campagne dans le module Marketing.
 - Ordre d'installation : Madal One, migration, fonction `commander`, puis pages du site.
+
+## Avis des clients livrés (en service depuis le 30/12/2026)
+
+Base : `0011_avis.sql`. Site : fonction `avis`, page `/avis/#a=<jeton>` (`noindex`, absente du sitemap), section de la page Distribution, ligne de la page Commander. Madal One : `commandes/avis.py`.
+
+| Action | Champs | Effet |
+| --- | --- | --- |
+| `ouvrir_avis` | `numero`, `jeton_hash` | Ouvre la page du client. 409 si la commande n'est pas livrée sur le site |
+| `lire_avis` | aucun | `avis` : ceux qui n'ont pas encore été repris |
+| `accuser_avis` | `numero` | L'avis est rangé dans Madal One |
+| `regler_avis` | `numero`, `statut` (`publie`, `refuse`, `essai`) | Publie, écarte ou exclut ; régénère le site |
+
+- Aucun envoi automatique : un collègue touche « Demander son avis », jusqu'à 14 jours après la livraison. Un seul avis par commande.
+- Le jeton se recalcule dans Madal One et n'y est jamais affiché ni enregistré : l'équipe ne peut pas noter à la place d'un client. Le site n'en garde que l'empreinte.
+- Seul le DG publie ou écarte. Sont publics : note, commentaire, commune. Jamais le nom.
+- La moyenne s'affiche à partir de 5 avis et compte toutes les notes, même non publiées, sauf les essais.
+- Note de 3 ou moins : notification au DG seulement.
+- Ordre d'installation : migration, fonctions `avis` et `liaison-madal-one`, Madal One, puis pages du site (leur génération lit la table `avis`).

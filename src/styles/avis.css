@@ -1,0 +1,207 @@
+/* Avis des clients livrés : page Distribution, ligne de la page de commande et page /avis */
+
+.etoiles {
+  display: inline-flex;
+  gap: 2px;
+  color: #b45309;
+}
+
+.etoiles__vide {
+  color: var(--bordure-champ);
+}
+
+/* ---------- Page Distribution ---------- */
+.avis-clients {
+  display: grid;
+  gap: var(--espace-5);
+}
+
+.avis-clients__note {
+  margin-top: var(--espace-3);
+  font-size: 1.25rem;
+  font-weight: var(--graisse-demi);
+  color: var(--texte-secondaire);
+}
+
+.avis-clients__note strong {
+  font-size: 4rem;
+  line-height: 1;
+  color: var(--vert-fonce);
+}
+
+.avis-clients__detail {
+  margin-top: var(--espace-1);
+  color: var(--texte-secondaire);
+}
+
+.avis-clients__liste {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  align-items: start;
+  gap: var(--espace-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.avis-carte {
+  padding: 20px;
+  overflow-wrap: anywhere;
+  background: var(--blanc);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-carte);
+}
+
+.avis-carte__texte {
+  margin-top: 10px;
+  white-space: pre-line;
+}
+
+.avis-carte__auteur {
+  margin-top: 10px;
+  font-weight: var(--graisse-gras);
+  color: var(--vert-fonce);
+}
+
+@media (min-width: 900px) {
+  .avis-clients {
+    grid-template-columns: 300px 1fr;
+    gap: var(--espace-6);
+  }
+}
+
+/* ---------- Page de commande ---------- */
+.commande__avis {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: var(--espace-2);
+  font-weight: var(--graisse-demi);
+  color: var(--vert-fonce);
+}
+
+.commande__avis svg {
+  flex: none;
+  color: #b45309;
+}
+
+/* ---------- Page /avis ---------- */
+.avis-page {
+  max-width: 520px;
+  margin-inline: auto;
+  padding: 20px var(--espace-3) 48px;
+}
+
+.avis-page [hidden] {
+  display: none;
+}
+
+.avis-page h1,
+.avis-page h2 {
+  font-size: 1.75rem;
+  line-height: 1.12;
+  color: var(--vert-fonce);
+}
+
+.avis-page h1:focus,
+.avis-page h2:focus {
+  outline: none;
+}
+
+.avis-page__commande {
+  margin-top: var(--espace-1);
+  color: var(--texte-secondaire);
+}
+
+.avis-notes {
+  margin: 20px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.avis-notes__rangee {
+  display: flex;
+  justify-content: space-between;
+}
+
+.avis-notes label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  color: var(--bordure-champ);
+  cursor: pointer;
+  border-radius: var(--rayon-champ);
+}
+
+.avis-notes label.avis-notes__pleine {
+  color: #b45309;
+}
+
+.avis-notes input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.avis-notes label:focus-within {
+  outline: 3px solid var(--vert-texte);
+  outline-offset: 1px;
+}
+
+.avis-notes__choix {
+  min-height: 1.6em;
+  margin-top: 4px;
+  font-weight: var(--graisse-demi);
+  text-align: center;
+  color: var(--vert-texte);
+}
+
+.avis-page .champ {
+  display: grid;
+  gap: 6px;
+  margin-top: var(--espace-3);
+}
+
+.avis-page .champ label {
+  font-weight: var(--graisse-demi);
+}
+
+.avis-page .champ textarea {
+  width: 100%;
+  min-height: 104px;
+  padding: 11px 14px;
+  border: 1px solid var(--bordure-champ);
+  border-radius: var(--rayon-champ);
+  background: var(--blanc);
+  color: var(--texte);
+  font: inherit;
+  resize: vertical;
+}
+
+.avis-page .bouton {
+  width: 100%;
+  margin-top: var(--espace-4);
+}
+
+.avis-page__erreur {
+  margin-top: var(--espace-3);
+  font-weight: var(--graisse-demi);
+  color: #b3261e;
+}
+
+.avis-page__coche {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin-block: var(--espace-4) var(--espace-3);
+  color: var(--vert-texte);
+  background: var(--vert-pale);
+  border-radius: 50%;
+}

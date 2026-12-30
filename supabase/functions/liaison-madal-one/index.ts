@@ -18,6 +18,7 @@ const EMPREINTE = /^[0-9a-f]{32}$/;
 const NUMERO = /^WEB-\d{4}-\d{5,}$/;
 const DISPONIBILITES = ['disponible', 'stock_limite', 'sur_commande'];
 const STATUTS = ['confirmee', 'en_preparation', 'livree', 'annulee'];
+const STATUTS_AVIS = ['attente', 'publie', 'refuse', 'essai'];
 
 const supabase = createClient(
   Deno.env.get('SUPABASE_URL') ?? '',
@@ -97,6 +98,11 @@ function lireWebp(base64: unknown): Uint8Array | null {
 /** Régénère le site si le catalogue affiché a changé. Vrai si une génération vient d'être lancée. */
 async function publierSite(): Promise<boolean> {
   if ((await appeler('liaison_publication_attendue', {})) !== true) return false;
+  return await regenerer('Catalogue');
+}
+
+/** Lance la génération des pages et la note dans l'historique de /admin. */
+async function regenerer(sujet: 'Catalogue' | 'Avis'): Promise<boolean> {
   const hook = Deno.env.get('CLOUDFLARE_DEPLOY_HOOK');
   let reussie = false;
   if (hook) {
@@ -106,7 +112,7 @@ async function publierSite(): Promise<boolean> {
       console.error('Cloudflare injoignable :', erreur instanceof Error ? erreur.name : 'erreur');
     }
   }
-  const message = reussie ? 'Catalogue mis à jour par Madal One.' : 'Catalogue Madal One : publication automatique en échec.';
+  const message = reussie ? `${sujet} mis à jour par Madal One.` : `${sujet} Madal One : publication automatique en échec.`;
   const { error } = await supabase.from('publications').insert({ demandee_par: null, reussie, message });
   if (error) throw new Error(`publications : ${error.message}`);
   return reussie;
@@ -191,6 +197,30 @@ async function traiter(message: Record<string, unknown>, horodatage: number): Pr
       if (typeof numero !== 'string' || !NUMERO.test(numero)) return refuser(400, 'Numéro invalide.');
       if (typeof statut !== 'string' || !STATUTS.includes(statut)) return refuser(400, 'Statut invalide.');
       return selonResultat(await appeler('liaison_changer_statut', { p_numero: numero, p_statut: statut }));
+    }
+    case 'ouvrir_avis': {
+      const { numero, jeton_hash: jeton } = message;
+      if (typeof numero !== 'string' || !NUMERO.test(numero)) return refuser(400, 'Numéro invalide.');
+      if (typeof jeton !== 'string' || !/^[0-9a-f]{64}$/.test(jeton)) return refuser(400, 'Lien invalide.');
+      const resultat = await appeler('liaison_ouvrir_avis', { p_numero: numero, p_jeton_hash: jeton });
+      if (resultat === 'non_livree') return refuser(409, "La commande n'est pas encore livrée sur le site.");
+      return selonResultat(resultat);
+    }
+    case 'lire_avis':
+      return repondre(200, { ok: true, avis: await appeler('liaison_lire_avis', {}) });
+    case 'accuser_avis': {
+      const { numero } = message;
+      if (typeof numero !== 'string' || !NUMERO.test(numero)) return refuser(400, 'Numéro invalide.');
+      return selonResultat(await appeler('liaison_accuser_avis', { p_numero: numero }));
+    }
+    case 'regler_avis': {
+      const { numero, statut } = message;
+      if (typeof numero !== 'string' || !NUMERO.test(numero)) return refuser(400, 'Numéro invalide.');
+      if (typeof statut !== 'string' || !STATUTS_AVIS.includes(statut)) return refuser(400, 'Statut invalide.');
+      const resultat = await appeler('liaison_regler_avis', { p_numero: numero, p_statut: statut });
+      if (resultat === 'introuvable') return refuser(404, 'Avis introuvable.');
+      // Un échec de génération n'annule pas la décision : les pages suivent au plus tard dans la nuit
+      return repondre(200, { ok: true, lancee: resultat === 'ok' && (await regenerer('Avis')) });
     }
     default:
       return refuser(400, 'Action inconnue.');

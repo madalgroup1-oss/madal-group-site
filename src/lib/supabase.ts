@@ -124,6 +124,30 @@ export function listerProduitsVendus(): Promise<ProduitVendu[]> {
   });
 }
 
+/** Avis publiés de clients livrés, du plus récent au plus ancien. */
+export type Avis = Pick<Tables<'avis'>, 'commentaire' | 'commune'> & { note: number };
+export function listerAvis(limite = 6): Promise<Avis[]> {
+  return memoriser(`avis:${limite}`, async () =>
+    verifier(
+      await supabase
+        .from('avis')
+        .select('note, commentaire, commune')
+        .order('recu_le', { ascending: false })
+        .limit(limite),
+      'avis',
+    ).flatMap((un) => (un.note === null ? [] : [{ ...un, note: un.note }])),
+  );
+}
+
+/** Note moyenne de tous les avis reçus, ou null avant le cinquième. */
+export function resumeAvis(): Promise<{ nombre: number; moyenne: number } | null> {
+  return memoriser('resume-avis', async () => {
+    const { data, error } = await supabase.rpc('resume_avis');
+    if (error) throw new Error(`Supabase : lecture de la note moyenne impossible (${error.message}).`);
+    return data as { nombre: number; moyenne: number } | null;
+  });
+}
+
 /** Promotions en cours le jour du build (la RLS filtre déjà les dates). */
 export function promotionsEnCours(): Promise<Promotion[]> {
   return memoriser('promotions', async () =>

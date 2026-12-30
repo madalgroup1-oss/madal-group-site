@@ -1,0 +1,43 @@
+---
+// Avis publiés des clients livrés (page Distribution). Section absente tant qu'aucun avis n'est publié.
+import Etoiles from './Etoiles.astro';
+import '../styles/avis.css';
+import { formatNote } from '../lib/format';
+import { listerAvis, resumeAvis } from '../lib/supabase';
+
+function auteur(commune: string | null): string {
+  if (!commune) return 'Client de Madal Distribution';
+  return `Client livré ${commune === 'Plateau' ? 'au' : 'à'} ${commune}`;
+}
+
+const [avis, resume] = await Promise.all([listerAvis(), resumeAvis()]);
+---
+
+{
+  avis.length > 0 && (
+    <section class="section section--grise" aria-labelledby="avis-titre">
+      <div class="conteneur avis-clients">
+        <div data-apparition>
+          <h2 id="avis-titre">L'avis de nos clients</h2>
+          {resume && (
+            <p class="avis-clients__note">
+              <strong>{formatNote(resume.moyenne)}</strong> sur 5
+            </p>
+          )}
+          <p class="avis-clients__detail">
+            {resume ? `${resume.nombre} avis, tous` : 'Avis'} laissés après une vraie commande.
+          </p>
+        </div>
+        <ul class="avis-clients__liste" role="list">
+          {avis.map((un) => (
+            <li class="avis-carte">
+              <Etoiles note={un.note} />
+              {un.commentaire && <p class="avis-carte__texte">{un.commentaire}</p>}
+              <p class="avis-carte__auteur">{auteur(un.commune)}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
