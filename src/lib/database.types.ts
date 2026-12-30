@@ -144,6 +144,7 @@ export type Database = {
           note_interne: string | null
           numero: string
           prix_a_confirmer: boolean
+          provenance: string | null
           quartier: string | null
           ref_erp: string | null
           statut: Database["public"]["Enums"]["statut_commande"]
@@ -167,6 +168,7 @@ export type Database = {
           note_interne?: string | null
           numero: string
           prix_a_confirmer?: boolean
+          provenance?: string | null
           quartier?: string | null
           ref_erp?: string | null
           statut?: Database["public"]["Enums"]["statut_commande"]
@@ -189,6 +191,7 @@ export type Database = {
           note_interne?: string | null
           numero?: string
           prix_a_confirmer?: boolean
+          provenance?: string | null
           quartier?: string | null
           ref_erp?: string | null
           statut?: Database["public"]["Enums"]["statut_commande"]
@@ -644,6 +647,7 @@ export type Database = {
           p_lignes: Json
           p_mode: Database["public"]["Enums"]["mode_remise"]
           p_nom: string
+          p_provenance?: string
           p_quartier: string
           p_telephone: string
         }

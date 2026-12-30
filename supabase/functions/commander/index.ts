@@ -292,6 +292,7 @@ Deno.serve(async (requete) => {
     p_date_souhaitee: jour === '' ? null : jour,
     p_client_hash: clientHash,
     p_cle_envoi: UUID.test(cleEnvoi) ? cleEnvoi : null,
+    p_provenance: texte('provenance') === 'facebook' ? 'facebook' : 'site',
   });
   if (error) {
     if (error.message.includes('produit_indisponible')) {

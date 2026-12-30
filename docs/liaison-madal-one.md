@@ -104,3 +104,12 @@ Base : `0008_catalogue_madal_one.sql`. Madal One : `commandes/catalogue.py`, `ui
 - `publier_site` régénère le site seulement si le catalogue affiché a changé, une fois par quart d'heure au plus. Un prix ou une disponibilité ne le demandent pas.
 
 **Ordre d'installation : le site d'abord** (base, puis fonction `liaison-madal-one`), Madal One ensuite. Dans l'ordre inverse, les prix ne seraient plus envoyés.
+
+## Origine des commandes (30/12/2026, développé, non installé)
+
+Base : `0010_provenance.sql`. Site : `src/scripts/provenance.ts`. Madal One : `commandes/statistiques.py`.
+
+- `lire_commandes` rend un champ de plus : `provenance`, `facebook`, `site` ou vide (commande d'avant ce suivi).
+- `facebook` : le visiteur arrive d'une page facebook.com, ou l'adresse porte `fbclid`. Seul ce mot est gardé, dans l'onglet.
+- Une commande passée par le lien personnel compte comme WhatsApp, sauf si le client a écrit « je viens de Facebook » dans les 30 jours (message déjà écrit dans le lien WhatsApp de la page Facebook). Un code promo cité dans ce message rattache la vente à sa campagne dans le module Marketing.
+- Ordre d'installation : Madal One, migration, fonction `commander`, puis pages du site.

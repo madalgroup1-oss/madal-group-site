@@ -9,6 +9,7 @@ import type { Enums } from '../lib/database.types';
 import { formatPrix } from '../lib/format';
 import { DISPONIBILITE, FORME_STANDARD, totalPanier, type LignePanier } from '../lib/formes';
 import { ajouterJours, erreurJour, jourLong, joursProposes, JOURS_MAXIMUM } from '../lib/jours';
+import { provenance } from './provenance';
 
 type Disponibilite = Enums<'disponibilite_produit'>;
 interface Forme {
@@ -535,6 +536,7 @@ function demarrer(racine: HTMLElement): void {
       consentement: true,
       site_web: valeur('site_web'),
       jeton,
+      provenance,
       lignes: Array.from(panier, ([forme_id, quantite]) => ({ forme_id, quantite })),
     };
     enCours = true;

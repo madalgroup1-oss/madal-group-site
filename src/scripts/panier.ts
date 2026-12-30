@@ -7,6 +7,7 @@ import { WHATSAPP } from '../lib/coordonnees';
 import type { Enums } from '../lib/database.types';
 import { formatPrix } from '../lib/format';
 import { DISPONIBILITE, nomLigne, prixCarte, prixForme, totalPanier, type LignePanier } from '../lib/formes';
+import { provenance } from './provenance';
 
 const CLE = 'madal-panier';
 const QUANTITE_MAX = 999;
@@ -233,6 +234,7 @@ function initialiserPanier(racine: HTMLElement): void {
           commentaire: valeur('commentaire'),
           consentement: valeur('consentement') !== '',
           site_web: valeur('site_web'),
+          provenance,
           lignes: Array.from(panier, ([forme_id, quantite]) => ({ forme_id, quantite })),
         }),
       });
