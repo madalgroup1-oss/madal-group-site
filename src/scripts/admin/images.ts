@@ -1,4 +1,4 @@
-// Images de /admin : redimensionnement dans le navigateur (1 600 px de côté au plus)
+// Images de /admin : redimensionnement dans le navigateur (1 600 px de côté au plus, sauf demande contraire)
 // puis téléversement dans le bucket public « media ».
 
 import { supabase } from './client';
@@ -24,10 +24,10 @@ function versBlob(toile: HTMLCanvasElement, type: string, qualite: number): Prom
   return new Promise((resoudre) => toile.toBlob(resoudre, type, qualite));
 }
 
-/** Image réduite à 1 600 px, en WebP (ou JPEG / PNG si le navigateur ne sait pas produire du WebP). */
-async function redimensionner(fichier: File): Promise<{ blob: Blob; extension: string }> {
+/** Image réduite à « coteMax » pixels, en WebP (ou JPEG / PNG si le navigateur ne sait pas produire du WebP). */
+async function redimensionner(fichier: File, coteMax: number): Promise<{ blob: Blob; extension: string }> {
   const image = await chargerImage(fichier);
-  const echelle = Math.min(1, COTE_MAX / Math.max(image.naturalWidth, image.naturalHeight));
+  const echelle = Math.min(1, coteMax / Math.max(image.naturalWidth, image.naturalHeight));
   const toile = document.createElement('canvas');
   toile.width = Math.round(image.naturalWidth * echelle);
   toile.height = Math.round(image.naturalHeight * echelle);
@@ -48,14 +48,14 @@ async function redimensionner(fichier: File): Promise<{ blob: Blob; extension: s
  * Redimensionne puis téléverse une image dans « media/<dossier>/ ».
  * Renvoie le chemin enregistré dans la base (ex. « produits/lapin-frais-k3x9.webp »).
  */
-export async function televerserImage(fichier: File, dossier: string, nom: string): Promise<string> {
+export async function televerserImage(fichier: File, dossier: string, nom: string, coteMax = COTE_MAX): Promise<string> {
   if (!TYPES_ACCEPTES.includes(fichier.type)) {
     throw new Error('Formats acceptés : JPG, PNG ou WebP.');
   }
   if (fichier.size > 20 * 1024 * 1024) {
     throw new Error('Image trop lourde (20 Mo maximum avant réduction).');
   }
-  const { blob, extension } = await redimensionner(fichier);
+  const { blob, extension } = await redimensionner(fichier, coteMax);
   const suffixe = Math.random().toString(36).slice(2, 6);
   const chemin = `${dossier}/${nom || 'image'}-${suffixe}.${extension}`;
   const { error } = await supabase.storage

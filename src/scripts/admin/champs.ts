@@ -42,6 +42,8 @@ export interface Champ {
   source?: string;
   /** Champs « image » et « images » : dossier du bucket media. */
   dossier?: string;
+  /** Champs « image » et « images » : plus grand côté conservé, en pixels (1 600 par défaut). */
+  coteMax?: number;
   /** Deux champs « demi » consécutifs partagent une ligne sur grand écran. */
   demi?: boolean;
 }
@@ -331,7 +333,7 @@ export function construireFormulaire(champs: Champ[], ligne: Ligne): Formulaire 
           try {
             for (const [index, fichier] of fichiers.entries()) {
               etat.textContent = `Envoi de l’image ${index + 1} sur ${fichiers.length}…`;
-              const chemin = await televerserImage(fichier, champ.dossier ?? 'divers', base);
+              const chemin = await televerserImage(fichier, champ.dossier ?? 'divers', base, champ.coteMax);
               formulaire.nouveauxFichiers.push(chemin);
               if (!multiple) chemins.forEach(retirerFichier);
               chemins = multiple ? [...chemins, chemin] : [chemin];

@@ -89,6 +89,7 @@ export type Database = {
           statut: Database["public"]["Enums"]["statut_avis"]
           transmis_le: string | null
         }
+        ComputedFields: never
         Insert: {
           commande_id: string
           commentaire?: string | null
@@ -625,6 +626,7 @@ export type Database = {
       solutions: {
         Row: {
           captures: string[]
+          captures_legendes: string[]
           cree_le: string
           fonctionnalites: string[]
           id: string
@@ -643,6 +645,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           captures?: string[]
+          captures_legendes?: string[]
           cree_le?: string
           fonctionnalites?: string[]
           id?: string
@@ -660,6 +663,7 @@ export type Database = {
         }
         Update: {
           captures?: string[]
+          captures_legendes?: string[]
           cree_le?: string
           fonctionnalites?: string[]
           id?: string
@@ -687,15 +691,8 @@ export type Database = {
         Returns: string
       }
       avis_lire: { Args: { p_jeton_hash: string }; Returns: Json }
-      liaison_accuser_avis: { Args: { p_numero: string }; Returns: string }
-      liaison_lire_avis: { Args: never; Returns: Json }
-      liaison_ouvrir_avis: { Args: { p_jeton_hash: string; p_numero: string }; Returns: string }
-      liaison_regler_avis: {
-        Args: { p_numero: string; p_statut: Database["public"]["Enums"]["statut_avis"] }
-        Returns: string
-      }
-      resume_avis: { Args: never; Returns: Json }
       client_de_commande: { Args: { p_client_hash: string }; Returns: Json }
+      commune_de: { Args: { p_quartier: string }; Returns: string }
       enregistrer_commande: {
         Args: {
           p_cle_envoi?: string
@@ -727,6 +724,7 @@ export type Database = {
         Returns: string
       }
       est_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      liaison_accuser_avis: { Args: { p_numero: string }; Returns: string }
       liaison_accuser_commande: {
         Args: { p_numero: string; p_ref_erp: string }
         Returns: string
@@ -742,11 +740,16 @@ export type Database = {
         Args: { p_chemin: string; p_code: string; p_empreinte: string }
         Returns: string
       }
+      liaison_lire_avis: { Args: Record<PropertyKey, never>; Returns: Json }
       liaison_lire_commandes: {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
       liaison_lire_rayons: { Args: Record<PropertyKey, never>; Returns: Json }
+      liaison_ouvrir_avis: {
+        Args: { p_jeton_hash: string; p_numero: string }
+        Returns: string
+      }
       liaison_publication_attendue: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -759,6 +762,14 @@ export type Database = {
         Args: { p_emis_le: string; p_produits: Json }
         Returns: Json
       }
+      liaison_regler_avis: {
+        Args: {
+          p_numero: string
+          p_statut: Database["public"]["Enums"]["statut_avis"]
+        }
+        Returns: string
+      }
+      resume_avis: { Args: Record<PropertyKey, never>; Returns: Json }
     }
     Enums: {
       disponibilite_produit: "disponible" | "stock_limite" | "sur_commande"
