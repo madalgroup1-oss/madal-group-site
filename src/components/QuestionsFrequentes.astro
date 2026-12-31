@@ -1,0 +1,99 @@
+---
+// Questions fréquentes : une ligne par question, la réponse s'ouvre au toucher (sans JavaScript).
+import type { Question } from '../data/questions';
+
+interface Props {
+  questions: Question[];
+}
+
+const { questions } = Astro.props;
+---
+
+<section class="section" id="questions" aria-labelledby="questions-titre">
+  <div class="conteneur questions">
+    <div class="entete-section" data-apparition>
+      <p class="etiquette">Avant de commander</p>
+      <h2 id="questions-titre">Questions fréquentes</h2>
+      <div class="groupe-boutons questions__bouton">
+        <a class="bouton" href="/commande/">Commander</a>
+      </div>
+    </div>
+    <div class="questions__liste">
+      {
+        questions.map((element, index) => (
+          <details class="question" open={index === 0}>
+            <summary class="question__titre">
+              <h3>{element.question}</h3>
+              <span class="question__signe" aria-hidden="true" />
+            </summary>
+            <p class="question__reponse">{element.reponse}</p>
+          </details>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .questions {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    align-items: start;
+    gap: var(--espace-6);
+  }
+
+  .questions__bouton {
+    margin-top: var(--espace-2);
+  }
+
+  .question {
+    border-bottom: 1px solid var(--bordure);
+  }
+
+  .question:first-child {
+    border-top: 1px solid var(--bordure);
+  }
+
+  .question__titre {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espace-3);
+    min-height: 60px;
+    padding-block: var(--espace-2);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .question__titre::-webkit-details-marker {
+    display: none;
+  }
+
+  .question__titre h3 {
+    font-size: 1.125rem;
+  }
+
+  .question__signe::before {
+    content: '+';
+    font-size: 1.75rem;
+    line-height: 1;
+    color: var(--vert-texte);
+  }
+
+  .question[open] .question__signe::before {
+    content: '−';
+  }
+
+  .question__reponse {
+    max-width: 60ch;
+    margin: 0;
+    padding-bottom: var(--espace-3);
+  }
+
+  @media (max-width: 899px) {
+    .questions {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--espace-4);
+    }
+  }
+</style>

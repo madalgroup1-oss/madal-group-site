@@ -6,6 +6,7 @@ import SectionDemande from '../components/SectionDemande.astro';
 import CarteProduit from '../components/CarteProduit.astro';
 import FicheProduit from '../components/FicheProduit.astro';
 import Panier from '../components/Panier.astro';
+import QuestionsFrequentes from '../components/QuestionsFrequentes.astro';
 import TroisProduits from '../components/TroisProduits.astro';
 import AvisClients from '../components/AvisClients.astro';
 import '../styles/distribution.css';
@@ -13,6 +14,7 @@ import Filtres from '../components/Filtres.astro';
 import Icone from '../components/Icone.astro';
 import { POLES_DETAILS } from '../data/groupe';
 import { LOGO_ALLO_LAPINS, TEXTE_ALLO_LAPINS, VISUEL_ALLO_LAPINS, VISUELS_FAMILLES } from '../data/landings';
+import { QUESTIONS_DISTRIBUTION } from '../data/questions';
 import { lienWhatsApp } from '../lib/coordonnees';
 import { formatDate, formatPrix } from '../lib/format';
 import { listerFamilles, listerProduitsVendus, listerVitrine, promotionsEnCours } from '../lib/supabase';
@@ -217,6 +219,9 @@ const famillesVendues = new Set(produits.map((produit) => produit.famille?.slug)
       </div>
     </div>
   </section>
+
+  <!-- Questions fréquentes -->
+  <QuestionsFrequentes questions={QUESTIONS_DISTRIBUTION} />
 
   <!-- 6. Demande de devis ou commande : formulaire, pôle Distribution pré-sélectionné -->
   <SectionDemande
