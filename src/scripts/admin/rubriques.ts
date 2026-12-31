@@ -221,7 +221,7 @@ export const RUBRIQUES: Rubrique[] = [
       ['nom', true],
     ],
     aide: 'Logiciels et réalisations, présentés sur /solutions et sur la page de leur pôle.',
-    nouveau: () => ({ pole: 'technologie', type: 'logiciel', publie: false, ordre: 0, fonctionnalites: [], captures: [] }),
+    nouveau: () => ({ pole: 'technologie', type: 'logiciel', publie: false, ordre: 0, fonctionnalites: [], captures: [], captures_legendes: [] }),
     champs: [
       { nom: 'nom', libelle: 'Nom', type: 'texte', requis: true, min: 2, max: 80 },
       { nom: 'slug', libelle: 'Adresse', type: 'slug', requis: true, source: 'nom', aide: AIDE_SLUG },
@@ -231,7 +231,8 @@ export const RUBRIQUES: Rubrique[] = [
       { nom: 'probleme', libelle: 'Problème traité', type: 'zone', max: 1000 },
       { nom: 'fonctionnalites', libelle: 'Fonctionnalités', type: 'lignes', aide: 'Une fonctionnalité par ligne, commençant par un tiret. Une ligne sans tiret sert de titre.' },
       { nom: 'logo_path', libelle: 'Logo', type: 'image', dossier: 'solutions', aide: 'PNG à fond transparent de préférence.' },
-      { nom: 'captures', libelle: 'Captures d’écran', type: 'images', dossier: 'solutions', aide: 'Trois captures recommandées.' },
+      { nom: 'captures', libelle: 'Captures d’écran', type: 'images', dossier: 'solutions', aide: 'Six captures recommandées, en grand format (2 400 px de large conservés).', coteMax: 2400 },
+      { nom: 'captures_legendes', libelle: 'Descriptions des captures', type: 'lignes', aide: 'Une ligne par capture, dans le même ordre : « Titre : ce que montre l’écran ». Si vous retirez une capture, retirez aussi sa ligne.' },
       { nom: 'mise_en_avant', libelle: 'Afficher sur la page d’accueil', type: 'case' },
       { nom: 'publie', libelle: 'Publiée sur le site', type: 'case' },
       { nom: 'ordre', libelle: 'Ordre', type: 'nombre', aide: AIDE_ORDRE },

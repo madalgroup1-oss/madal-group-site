@@ -73,3 +73,9 @@ export function prixProduit(formes: { unite: string; prix_fcfa: number | null }[
   const unite = /^(unité|pièce|la pièce)$/i.test(moins.unite) ? '' : ` / ${moins.unite}`;
   return `${vendues.length > 1 ? 'Dès ' : ''}${formatPrix(moins.prix_fcfa)}${unite}`;
 }
+
+/** Légende d'une capture : « Titre : description » (le premier « : » sépare les deux). */
+export function separerLegende(legende: string): { titre: string | null; texte: string | null } {
+  const [titre, ...suite] = legende.split(' : ');
+  return { titre: titre.trim() || null, texte: suite.join(' : ').trim() || null };
+}

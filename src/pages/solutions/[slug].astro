@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
+import CapturesSolution from '../../components/CapturesSolution.astro';
 import EntetePage from '../../components/EntetePage.astro';
 import FilAriane from '../../components/FilAriane.astro';
 import Icone from '../../components/Icone.astro';
@@ -125,37 +126,21 @@ const imagePartage = solution.logo_path ? urlMedia(solution.logo_path) : visuelL
     </div>
   </section>
 
-  <!-- Captures d'écran -->
-  <section class="section" aria-labelledby="captures-titre">
-    <div class="conteneur section__contenu">
-      <div class="entete-section" data-apparition>
-        <p class="etiquette">Captures d'écran</p>
-        <h2 id="captures-titre">{solution.nom} en images</h2>
-      </div>
-      {
-        solution.captures.length > 0 ? (
-          <ul class="captures" tabindex="0" aria-label={`Captures d'écran de ${solution.nom}`} data-apparition>
-            {solution.captures.map((capture, index) => (
-              <li>
-                <Image
-                  src={urlMedia(capture)}
-                  alt={`Capture d'écran ${index + 1} de ${solution.nom}`}
-                  inferSize
-                  widths={[480, 800, 1200]}
-                  sizes="(min-width: 1000px) 560px, calc(100vw - 48px)"
-                  class="captures__image"
-                />
-              </li>
-            ))}
-          </ul>
-        ) : (
+  <!-- Captures d'écran, chacune avec sa description -->
+  {
+    solution.captures.length > 0 ? (
+      <CapturesSolution nom={solution.nom} captures={solution.captures} legendes={solution.captures_legendes} />
+    ) : (
+      <section class="section" aria-labelledby="captures-titre">
+        <div class="conteneur section__contenu">
+          <h2 id="captures-titre">{solution.nom} en images</h2>
           <p class="bloc-a-fournir">
-            <span class="a-fournir">[À FOURNIR : 3 captures d'écran de {solution.nom}]</span>
+            <span class="a-fournir">[À FOURNIR : captures d'écran de {solution.nom}]</span>
           </p>
-        )
-      }
-    </div>
-  </section>
+        </div>
+      </section>
+    )
+  }
 </Base>
 
 <style>
@@ -259,50 +244,6 @@ const imagePartage = solution.logo_path ? urlMedia(solution.logo_path) : visuelL
   .module__liste :global(svg) {
     margin-top: 3px;
     color: var(--vert-texte);
-  }
-
-  .captures {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-    gap: var(--espace-4);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .captures__image {
-    width: 100%;
-    height: auto;
-    border: 1px solid var(--bordure);
-    border-radius: var(--rayon-carte);
-  }
-
-  /* Téléphone : les captures défilent de côté */
-  @media (max-width: 640px) {
-    .captures {
-      grid-template-columns: none;
-      grid-auto-flow: column;
-      grid-auto-columns: max-content;
-      align-items: start;
-      gap: var(--espace-2);
-      overflow-x: auto;
-      overscroll-behavior-x: contain;
-      scroll-snap-type: x mandatory;
-      padding-bottom: var(--espace-2);
-    }
-
-    .captures > li {
-      scroll-snap-align: start;
-    }
-
-    /* Même hauteur pour toutes : une capture de téléphone ne creuse pas la bande */
-    .captures__image {
-      width: auto;
-      height: 220px;
-      max-width: 82vw;
-      object-fit: cover;
-      object-position: 0 0;
-    }
   }
 
   @media (max-width: 899px) {

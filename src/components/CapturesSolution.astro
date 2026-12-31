@@ -1,0 +1,305 @@
+---
+// Captures d'écran d'une solution : chaque écran porte un titre et une description.
+// Au clic, l'écran s'ouvre en grand ; sans JavaScript, le lien ouvre l'image elle-même.
+import { Image } from 'astro:assets';
+import { separerLegende } from '../lib/format';
+import { urlMedia } from '../lib/supabase';
+
+interface Props {
+  nom: string;
+  captures: string[];
+  legendes: string[];
+}
+
+const { nom, captures, legendes } = Astro.props;
+const VISIBLES = 6;
+
+const ecrans = captures.map((chemin, index) => {
+  const { titre, texte } = separerLegende(legendes[index] ?? '');
+  return { adresse: urlMedia(chemin), titre: titre ?? `Écran ${index + 1}`, texte };
+});
+const groupes = [ecrans.slice(0, VISIBLES), ecrans.slice(VISIBLES)];
+---
+
+<section class="section" aria-labelledby="captures-titre" data-captures>
+  <div class="conteneur section__contenu">
+    <div class="entete-section" data-apparition>
+      <p class="etiquette">{ecrans.length > 1 ? "Captures d'écran" : 'Aperçu'}</p>
+      <h2 id="captures-titre">{nom} en images</h2>
+      {ecrans.length > 1 && <p>Touchez un écran pour l'agrandir. Les noms et les chiffres affichés sont fictifs.</p>}
+    </div>
+    {
+      groupes.map((groupe, rang) => {
+        const liste = (
+          <ul class:list={['ecrans', { 'ecrans--seul': ecrans.length === 1 }]}>
+            {groupe.map((ecran, index) => (
+              <li>
+                <figure class="ecran">
+                  <a class="ecran__cadre" href={ecran.adresse} target="_blank" rel="noopener" data-capture>
+                    <Image
+                      src={ecran.adresse}
+                      alt={`${nom}, écran « ${ecran.titre} »`}
+                      inferSize
+                      widths={[480, 800, 1200, 1600]}
+                      sizes={`(min-width: 900px) ${ecrans.length === 1 ? 800 : 588}px, calc(100vw - 48px)`}
+                      quality={90}
+                    />
+                    <span class="ecran__agrandir" aria-hidden="true">Agrandir</span>
+                  </a>
+                  <figcaption class="ecran__legende">
+                    <span class="ecran__numero" aria-hidden="true">
+                      {String(rang * VISIBLES + index + 1).padStart(2, '0')}
+                    </span>
+                    <span>
+                      <strong class="ecran__titre">{ecran.titre}</strong>
+                      {ecran.texte && <span class="ecran__texte">{ecran.texte}</span>}
+                    </span>
+                  </figcaption>
+                </figure>
+              </li>
+            ))}
+          </ul>
+        );
+        if (groupe.length === 0) return null;
+        return rang === 0 ? (
+          liste
+        ) : (
+          <details class="suite">
+            <summary class="bouton bouton--contour">
+              <span class="suite__ouvrir">
+                {groupe.length > 1 ? `Voir les ${groupe.length} autres écrans` : `Voir l'autre écran`}
+              </span>
+              <span class="suite__fermer">Réduire la liste</span>
+            </summary>
+            {liste}
+          </details>
+        );
+      })
+    }
+  </div>
+
+  <dialog class="loupe" aria-label={`Captures d'écran de ${nom}`} data-loupe>
+    <div class="loupe__barre">
+      <p class="loupe__titre" aria-live="polite" data-loupe-titre></p>
+      <button class="loupe__bouton" type="button" data-loupe-fermer>Fermer</button>
+    </div>
+    <div class="loupe__zone" tabindex="0" role="group" aria-label="Écran agrandi" data-loupe-zone>
+      <img alt="" data-loupe-image />
+    </div>
+    <div class="loupe__barre">
+      <button class="loupe__bouton" type="button" data-loupe-pas="-1">Précédent</button>
+      <p class="loupe__compte" data-loupe-compte></p>
+      <button class="loupe__bouton" type="button" data-loupe-pas="1">Suivant</button>
+    </div>
+  </dialog>
+</section>
+
+<script>
+  import '../scripts/captures';
+</script>
+
+<style>
+  .ecrans {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--espace-6) var(--espace-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ecrans--seul {
+    grid-template-columns: minmax(0, 800px);
+  }
+
+  .ecran {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espace-3);
+    margin: 0;
+  }
+
+  /* Même format pour tous les écrans : une page A4 montre son haut */
+  .ecran__cadre {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+    border: 1px solid var(--bordure-champ);
+    border-radius: var(--rayon-carte);
+    background: var(--gris-image);
+    box-shadow: var(--ombre-carte);
+    transition: box-shadow var(--duree-survol) var(--courbe-sortie);
+  }
+
+  .ecran__cadre:hover {
+    box-shadow: var(--ombre-carte-survol);
+  }
+
+  .ecran__cadre :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 0 0;
+  }
+
+  .ecran__agrandir {
+    position: absolute;
+    right: var(--espace-2);
+    bottom: var(--espace-2);
+    padding: 6px 12px;
+    border-radius: var(--rayon-champ);
+    background: var(--vert-fonce);
+    color: var(--blanc);
+    font-family: var(--police-mono);
+    font-size: var(--taille-mono);
+    opacity: 0;
+    transition: opacity var(--transition);
+  }
+
+  /* Montré au survol et au clavier seulement : il ne cache jamais une partie de l'écran au repos */
+  .ecran__cadre:hover .ecran__agrandir,
+  .ecran__cadre:focus-visible .ecran__agrandir {
+    opacity: 1;
+  }
+
+  .ecran__legende {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--espace-3);
+  }
+
+  .ecran__numero {
+    padding-top: 4px;
+    font-family: var(--police-mono);
+    font-size: var(--taille-mono);
+    color: var(--vert-texte);
+  }
+
+  .ecran__titre,
+  .ecran__texte {
+    display: block;
+  }
+
+  .ecran__titre {
+    font-size: 1.25rem;
+    line-height: 1.3;
+    color: var(--vert-fonce);
+  }
+
+  .ecran__texte {
+    margin-top: 4px;
+    color: var(--texte-secondaire);
+  }
+
+  .suite > summary {
+    width: fit-content;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .suite > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .suite[open] > summary {
+    margin-bottom: var(--espace-5);
+  }
+
+  .suite__fermer,
+  .suite[open] .suite__ouvrir {
+    display: none;
+  }
+
+  .suite[open] .suite__fermer {
+    display: inline;
+  }
+
+  .loupe {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--vert-fonce-2);
+    color: var(--blanc);
+  }
+
+  .loupe[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  .loupe__barre {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espace-3);
+    padding: var(--espace-2) var(--espace-3);
+  }
+
+  .loupe__barre p {
+    margin: 0;
+  }
+
+  .loupe__titre {
+    font-weight: var(--graisse-demi);
+  }
+
+  .loupe__compte {
+    font-family: var(--police-mono);
+    font-size: var(--taille-mono);
+    color: var(--sur-fonce-texte);
+  }
+
+  .loupe__bouton {
+    min-height: var(--cible-tactile);
+    padding: 0 var(--espace-3);
+    border: 1px solid var(--sur-fonce-bordure-bouton);
+    border-radius: var(--rayon-bouton);
+    background: transparent;
+    color: var(--blanc);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .loupe__bouton:hover {
+    background: var(--sur-fonce-filet);
+  }
+
+  .loupe__zone {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .loupe__zone img {
+    max-width: 100%;
+    max-height: 100%;
+    margin: auto;
+    object-fit: contain;
+  }
+
+  @media (max-width: 899px) {
+    .ecrans {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--espace-5);
+    }
+
+    /* Téléphone : l'écran garde une taille lisible, on le parcourt du doigt */
+    .loupe__zone {
+      display: block;
+    }
+
+    .loupe__zone img {
+      max-width: none;
+      max-height: none;
+      width: max(100%, 860px);
+      height: auto;
+      margin: 0;
+    }
+  }
+</style>
