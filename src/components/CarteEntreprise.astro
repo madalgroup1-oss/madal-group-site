@@ -1,0 +1,80 @@
+---
+// Carte d'un pôle destiné aux entreprises (accueil) : photo, domaines, repère chiffré ou logiciels, bouton.
+import { Image } from 'astro:assets';
+import { POLES_DETAILS } from '../data/groupe';
+import { VISUELS_POLES } from '../data/visuels';
+import { insecablePuces } from '../lib/format';
+
+interface Props {
+  pole: 'consulting' | 'technologie';
+  detail?: string;
+  lien: { libelle: string; href: string };
+  contour?: boolean;
+}
+
+const { pole: cle, detail, lien, contour = false } = Astro.props;
+const pole = POLES_DETAILS.find((un) => un.cle === cle)!;
+const visuel = VISUELS_POLES[cle];
+---
+
+<article class="entreprise">
+  <Image
+    src={visuel.src}
+    alt={visuel.alt}
+    widths={[360, 560, 720]}
+    sizes="(min-width: 960px) 560px, calc(100vw - 48px)"
+    class="entreprise__photo"
+  />
+  <div class="entreprise__texte">
+    <h3>{pole.nom}</h3>
+    <p>{insecablePuces(pole.domaines)}</p>
+    {detail && <p class="entreprise__detail">{insecablePuces(detail)}</p>}
+    <a class:list={['bouton', 'entreprise__bouton', { 'bouton--contour': contour }]} href={lien.href}>{lien.libelle}</a>
+  </div>
+</article>
+
+<style>
+  .entreprise {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    border-radius: var(--rayon-carte);
+    background: var(--blanc);
+    box-shadow: var(--ombre-carte);
+  }
+
+  .entreprise__photo {
+    width: 100%;
+    height: clamp(170px, 20vw, 230px);
+    object-fit: cover;
+    object-position: 50% 30%;
+  }
+
+  .entreprise__texte {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--espace-2);
+    padding: var(--espace-4);
+  }
+
+  .entreprise__detail {
+    padding: 6px 12px;
+    border-radius: var(--rayon-champ);
+    background: var(--vert-pale);
+    color: var(--vert-fonce);
+    font-weight: var(--graisse-demi);
+  }
+
+  .entreprise__bouton {
+    margin-top: auto;
+  }
+
+  @media (max-width: 640px) {
+    .entreprise__bouton {
+      align-self: stretch;
+    }
+  }
+</style>

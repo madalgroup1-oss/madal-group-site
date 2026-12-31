@@ -5,6 +5,7 @@ import EntetePage from '../../components/EntetePage.astro';
 import FilAriane from '../../components/FilAriane.astro';
 import Icone from '../../components/Icone.astro';
 import { VISUELS_SOLUTIONS_PROVISOIRES } from '../../data/visuels';
+import { grouperLignes, separerPoints } from '../../lib/format';
 import { lienDevis } from '../../lib/coordonnees';
 import { NOM_POLE, TYPE_SOLUTION } from '../../lib/libelles';
 import { listerSolutions, urlMedia, type Solution } from '../../lib/supabase';
@@ -20,6 +21,8 @@ interface Props {
 
 const { solution } = Astro.props;
 const visuelLocal = VISUELS_SOLUTIONS_PROVISOIRES[solution.slug];
+const probleme = solution.probleme ? separerPoints(solution.probleme) : null;
+const groupes = grouperLignes(solution.fonctionnalites);
 const demonstration = lienDevis(solution.pole, `Démonstration ${solution.nom}`);
 const imagePartage = solution.logo_path ? urlMedia(solution.logo_path) : visuelLocal?.src;
 ---
@@ -53,13 +56,24 @@ const imagePartage = solution.logo_path ? urlMedia(solution.logo_path) : visuelL
       <div class="entete-section" data-apparition>
         <p class="etiquette">Problème traité</p>
         <h2 id="probleme-titre">Pourquoi {solution.nom}</h2>
-        <p>
-          {
-            solution.probleme ?? (
+        {
+          probleme ? (
+            <>
+              {probleme.paragraphes.map((paragraphe) => <p>{paragraphe}</p>)}
+              {probleme.points.length > 0 && (
+                <ul class="points">
+                  {probleme.points.map((point) => (
+                    <li>{point}</li>
+                  ))}
+                </ul>
+              )}
+            </>
+          ) : (
+            <p>
               <span class="a-fournir">[À FOURNIR : problème traité par {solution.nom}]</span>
-            )
-          }
-        </p>
+            </p>
+          )
+        }
       </div>
       <div class:list={['fiche__visuel', { 'fiche__visuel--vide': !solution.logo_path && !visuelLocal }]} data-apparition="image">
         {
@@ -84,15 +98,24 @@ const imagePartage = solution.logo_path ? urlMedia(solution.logo_path) : visuelL
       </div>
       {
         solution.fonctionnalites.length > 0 ? (
-          <ul class="grille-technique fonctionnalites" data-apparition-groupe>
-            {solution.fonctionnalites.map((fonctionnalite, index) => (
-              <li class="fonctionnalite">
-                <span class="etiquette">{String(index + 1).padStart(2, '0')}</span>
-                <Icone nom="coche" taille={20} epaisseur={2.5} />
-                <span>{fonctionnalite}</span>
-              </li>
+          <div class="modules">
+            {groupes.map((groupe, index) => (
+              <details class="module" open={index === 0}>
+                <summary class="module__titre">
+                  <h3>{groupe.titre ?? 'Fonctionnalités'}</h3>
+                  <span class="module__signe" aria-hidden="true" />
+                </summary>
+                <ul class="module__liste">
+                  {groupe.lignes.map((ligne) => (
+                    <li>
+                      <Icone nom="coche" taille={18} epaisseur={2.5} />
+                      <span>{ligne}</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
             ))}
-          </ul>
+          </div>
         ) : (
           <p class="bloc-a-fournir">
             <span class="a-fournir">[À FOURNIR : fonctionnalités clés de {solution.nom}]</span>
@@ -111,7 +134,7 @@ const imagePartage = solution.logo_path ? urlMedia(solution.logo_path) : visuelL
       </div>
       {
         solution.captures.length > 0 ? (
-          <ul class="captures" data-apparition-groupe>
+          <ul class="captures" tabindex="0" aria-label={`Captures d'écran de ${solution.nom}`} data-apparition>
             {solution.captures.map((capture, index) => (
               <li>
                 <Image
@@ -162,21 +185,79 @@ const imagePartage = solution.logo_path ? urlMedia(solution.logo_path) : visuelL
     background: var(--gris-image);
   }
 
-  .fonctionnalites {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  .points {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espace-1);
+    margin: 0;
+    padding-left: 20px;
+    color: var(--texte-secondaire);
   }
 
-  .fonctionnalite {
-    display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr);
-    align-items: start;
+  .points li::marker {
+    color: var(--vert-texte);
+  }
+
+  /* Modules repliables : la page reste courte, le détail s'ouvre au toucher */
+  .modules {
+    display: flex;
+    flex-direction: column;
     gap: var(--espace-2);
-    padding: var(--espace-4);
-    background: var(--blanc);
-    font-size: var(--taille-texte-grand);
   }
 
-  .fonctionnalite :global(svg) {
+  .module {
+    border: 1px solid var(--bordure);
+    border-radius: var(--rayon-carte);
+    background: var(--blanc);
+  }
+
+  .module__titre {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espace-3);
+    min-height: 60px;
+    padding: var(--espace-2) 20px;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .module__titre::-webkit-details-marker {
+    display: none;
+  }
+
+  .module__titre h3 {
+    font-size: 1.25rem;
+  }
+
+  .module__signe::before {
+    content: '+';
+    font-size: 1.75rem;
+    line-height: 1;
+    color: var(--vert-texte);
+  }
+
+  .module[open] .module__signe::before {
+    content: '−';
+  }
+
+  .module__liste {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    gap: var(--espace-2) var(--espace-5);
+    margin: 0;
+    padding: 4px 20px 20px;
+    list-style: none;
+  }
+
+  .module__liste li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--espace-2);
+  }
+
+  .module__liste :global(svg) {
+    margin-top: 3px;
     color: var(--vert-texte);
   }
 
@@ -194,6 +275,34 @@ const imagePartage = solution.logo_path ? urlMedia(solution.logo_path) : visuelL
     height: auto;
     border: 1px solid var(--bordure);
     border-radius: var(--rayon-carte);
+  }
+
+  /* Téléphone : les captures défilent de côté */
+  @media (max-width: 640px) {
+    .captures {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: max-content;
+      align-items: start;
+      gap: var(--espace-2);
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      padding-bottom: var(--espace-2);
+    }
+
+    .captures > li {
+      scroll-snap-align: start;
+    }
+
+    /* Même hauteur pour toutes : une capture de téléphone ne creuse pas la bande */
+    .captures__image {
+      width: auto;
+      height: 220px;
+      max-width: 82vw;
+      object-fit: cover;
+      object-position: 0 0;
+    }
   }
 
   @media (max-width: 899px) {

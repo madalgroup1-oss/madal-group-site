@@ -7,6 +7,8 @@ interface Props {
   texte?: string;
   /** Lien du bouton principal, ex. « /devis?pole=consulting » sur une landing. */
   lienDevis?: string;
+  /** Premier bouton « Commander » (accueil) ; la demande de devis passe en second. */
+  commande?: boolean;
 }
 
 // Textes officiels : docs/brief-strategique.md
@@ -14,6 +16,7 @@ const {
   titre = 'Vous avez un projet ? Parlons-en.',
   texte = 'Que vous recherchiez un accompagnement en gestion, un produit, une fourniture ou une solution technologique, notre équipe est à votre écoute.',
   lienDevis = '/devis',
+  commande = false,
 } = Astro.props;
 ---
 
@@ -36,8 +39,9 @@ const {
           <p class="cta__texte">{texte}</p>
         </div>
         <div class="groupe-boutons">
-          <a class="bouton" href={lienDevis}>Demander un devis</a>
-          <a class="bouton bouton--contour" href="/contact">Nous contacter</a>
+          {commande && <a class="bouton" href="/commande/">Commander</a>}
+          <a class:list={['bouton', { 'bouton--contour': commande }]} href={lienDevis}>Demander un devis</a>
+          {!commande && <a class="bouton bouton--contour" href="/contact">Nous contacter</a>}
         </div>
       </div>
     </div>

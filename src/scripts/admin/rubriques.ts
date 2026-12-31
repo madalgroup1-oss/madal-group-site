@@ -229,7 +229,7 @@ export const RUBRIQUES: Rubrique[] = [
       { nom: 'type', libelle: 'Type', type: 'liste', requis: true, options: OPTIONS_TYPES, demi: true },
       { nom: 'resume', libelle: 'Résumé', type: 'zone', requis: true, max: 300, aide: 'Une ou deux phrases, affichées sur les cartes.' },
       { nom: 'probleme', libelle: 'Problème traité', type: 'zone', max: 1000 },
-      { nom: 'fonctionnalites', libelle: 'Fonctionnalités', type: 'lignes', aide: 'Une fonctionnalité par ligne.' },
+      { nom: 'fonctionnalites', libelle: 'Fonctionnalités', type: 'lignes', aide: 'Une fonctionnalité par ligne, commençant par un tiret. Une ligne sans tiret sert de titre.' },
       { nom: 'logo_path', libelle: 'Logo', type: 'image', dossier: 'solutions', aide: 'PNG à fond transparent de préférence.' },
       { nom: 'captures', libelle: 'Captures d’écran', type: 'images', dossier: 'solutions', aide: 'Trois captures recommandées.' },
       { nom: 'mise_en_avant', libelle: 'Afficher sur la page d’accueil', type: 'case' },

@@ -68,6 +68,8 @@ function demarrer(racine: HTMLElement): void {
   const formesDe = (carte: HTMLElement): Forme[] =>
     Array.from(formes.values()).filter((forme) => forme.carte === carte && forme.enVente && forme.prix_fcfa !== null);
 
+  // Produit touché sur l'accueil (/commande/#produit=…) : lu avant que l'adresse soit nettoyée
+  const demande = new URLSearchParams(location.hash.slice(1)).get('produit');
   let jeton = lireJeton();
   let connu: ClientConnu | null = null;
   let tourReconnaissance = 0; // une réponse tardive ne doit pas ramener un client qui vient d'être oublié
@@ -258,14 +260,16 @@ function demarrer(racine: HTMLElement): void {
     return element;
   }
 
+  function ajouterProduit(carte: HTMLElement): void {
+    const vendues = formesDe(carte);
+    if (vendues.length === 1) ajouter(vendues[0]);
+    else if (vendues.length > 1) choisirForme(carte, vendues);
+  }
+
   cartes.forEach((carte) =>
-    carte.querySelectorAll('[data-ajouter]').forEach((bouton) =>
-      bouton.addEventListener('click', () => {
-        const vendues = formesDe(carte);
-        if (vendues.length === 1) ajouter(vendues[0]);
-        else if (vendues.length > 1) choisirForme(carte, vendues);
-      }),
-    ),
+    carte
+      .querySelectorAll('[data-ajouter]')
+      .forEach((bouton) => bouton.addEventListener('click', () => ajouterProduit(carte))),
   );
 
   cartes.forEach((carte) =>
@@ -623,9 +627,14 @@ function demarrer(racine: HTMLElement): void {
   }
 
   actualiser();
-  relirePrix().catch(() => {
-    // Hors connexion : les prix de la dernière publication restent affichés
-  });
+  const carteDemandee = cartes.find((carte) => carte.dataset.id === demande);
+  relirePrix()
+    .catch(() => {
+      // Hors connexion : les prix de la dernière publication restent affichés
+    })
+    .then(() => {
+      if (carteDemandee) ajouterProduit(carteDemandee);
+    });
   reconnaitre().catch(() => {
     // Client non reconnu : il saisit ses coordonnées
   });

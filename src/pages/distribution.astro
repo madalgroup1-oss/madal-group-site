@@ -28,7 +28,6 @@ const [familles, produits, promotions] = await Promise.all([
 // Promotion liée à un produit : on affiche le nom du produit à côté du titre
 const nomProduit = new Map(produits.map((produit) => [produit.id, produit.nom]));
 const famillesVendues = new Set(produits.map((produit) => produit.famille?.slug));
-const commandeAllo = lienWhatsApp('Allô Lapins & Volailles by MG', 'Je souhaite passer une commande.');
 ---
 
 <Base
@@ -46,10 +45,7 @@ const commandeAllo = lienWhatsApp('Allô Lapins & Volailles by MG', 'Je souhaite
     texte={pole.texte}
   >
     <a class="bouton" href="#catalogue">Choisir mes produits</a>
-    <a class="bouton bouton--contour" href={lienWhatsApp(pole.nom, 'Je souhaite passer une commande.')} target="_blank" rel="noopener">
-      <Icone nom="whatsapp" taille={18} />
-      Commander<span class="visuellement-cache"> sur WhatsApp (nouvelle fenêtre)</span>
-    </a>
+    <a class="bouton bouton--contour" href="/commande/">Commander</a>
   </EntetePage>
 
   <!-- 5. Promotions : bandeau masqué s'il n'y en a aucune (placé en tête pour être vu) -->
@@ -213,10 +209,7 @@ const commandeAllo = lienWhatsApp('Allô Lapins & Volailles by MG', 'Je souhaite
         <h2 id="allo-titre">Allô Lapins &amp; Volailles by MG</h2>
         {TEXTE_ALLO_LAPINS.map((paragraphe) => <p>{paragraphe}</p>)}
         <div class="groupe-boutons allo__boutons">
-          <a class="bouton" href={commandeAllo} target="_blank" rel="noopener">
-            <Icone nom="whatsapp" taille={18} />
-            Commander sur WhatsApp<span class="visuellement-cache"> (nouvelle fenêtre)</span>
-          </a>
+          <a class="bouton" href="/commande/">Commander</a>
         </div>
       </div>
     </div>

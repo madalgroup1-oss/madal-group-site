@@ -46,8 +46,13 @@ export const POLES_DETAILS: Pole[] = [
   },
 ];
 
-export const INTRODUCTION =
-  'Nous accompagnons les entreprises, professionnels et particuliers avec des solutions en gestion, distribution et technologie.';
+/** Textes de l'accueil, validés par MADAL GROUP le 31/12/2026. */
+export const ACCUEIL = {
+  introduction: "Lapins et volailles, gestion d'entreprise, logiciels.",
+  produits: 'Lapins et volailles, à commander ici',
+  entreprises: 'Votre gestion et vos outils, au même endroit',
+  appel: 'Une commande ou un projet ? Parlons-en.',
+};
 
 export const POSITIONNEMENT =
   "MADAL GROUP n'est pas simplement une entreprise qui propose plusieurs services. C'est un groupe qui structure, distribue et innove.";
@@ -62,22 +67,10 @@ export const ARGUMENTS: Texte[] = [
     titre: 'Une approche intégrée',
     texte: "Plusieurs expertises complémentaires réunies au sein d'un même groupe.",
   },
-  {
-    titre: 'Des solutions adaptées',
-    texte: 'Chaque besoin est étudié pour proposer une réponse concrète, adaptée à votre contexte.',
-  },
   { titre: 'La proximité', texte: 'Une relation durable avec nos clients et partenaires.' },
   {
     titre: 'Le professionnalisme',
     texte: "Rigueur, organisation, confidentialité et qualité d'exécution.",
-  },
-  {
-    titre: "L'innovation",
-    texte: 'Les outils numériques et les nouvelles technologies au service de la performance.',
-  },
-  {
-    titre: 'Une vision à long terme',
-    texte: 'Un groupe diversifié, structuré et durable, construit progressivement.',
   },
 ];
 

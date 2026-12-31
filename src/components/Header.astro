@@ -4,6 +4,7 @@ import logoDisque from '../assets/images/logo-disque.jpg';
 import { MENU, estActif } from '../lib/navigation';
 
 const chemin = Astro.url.pathname;
+const accueil = chemin === '/';
 ---
 
 <header class="entete" data-entete>
@@ -86,10 +87,18 @@ const chemin = Astro.url.pathname;
     </nav>
 
     <div class="entete__actions">
-      <a class="bouton bouton--compact entete__devis" href="/devis">
-        <span class="entete__devis-long">Demander un devis</span>
-        <span class="entete__devis-court">Devis</span>
-      </a>
+      {
+        accueil ? (
+          <a class="bouton bouton--compact entete__devis entete__devis--accueil" href="/commande/">
+            Commander
+          </a>
+        ) : (
+          <a class="bouton bouton--compact entete__devis" href="/devis">
+            <span class="entete__devis-long">Demander un devis</span>
+            <span class="entete__devis-court">Devis</span>
+          </a>
+        )
+      }
       <button
         type="button"
         class="entete__hamburger"
@@ -445,6 +454,11 @@ const chemin = Astro.url.pathname;
 
     .entete__devis {
       padding: 0 14px;
+    }
+
+    /* Accueil : « Commander » est déjà dans le hero, puis dans la barre du bas */
+    .entete__devis--accueil {
+      display: none;
     }
 
     .entete__devis-long {

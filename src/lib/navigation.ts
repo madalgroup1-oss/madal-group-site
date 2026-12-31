@@ -31,6 +31,7 @@ export const LIENS_ENTREPRISE = [
   { libelle: 'À propos', href: '/le-groupe#a-propos' },
   { libelle: 'Notre vision', href: '/le-groupe#vision' },
   { libelle: 'Nos valeurs', href: '/le-groupe#valeurs' },
+  { libelle: 'Commander en ligne', href: '/commande/' },
   { libelle: 'Nos projets', href: '/solutions' },
   { libelle: 'Actualités', href: '/mag' },
   { libelle: 'Contact', href: '/contact' },

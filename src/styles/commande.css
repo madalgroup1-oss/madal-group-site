@@ -29,6 +29,19 @@ main > .commande:first-child {
   border-radius: 50%;
 }
 
+.commande__site {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cible-tactile);
+  color: inherit;
+  text-decoration: none;
+}
+
+.commande__site:hover {
+  color: var(--blanc);
+  text-decoration: underline;
+}
+
 .commande__titre {
   margin-top: var(--espace-2);
   font-size: clamp(1.75rem, 1.5rem + 1.4vw, 2.5rem);

@@ -1,0 +1,76 @@
+---
+// Téléphone : « Commander » et « WhatsApp » sous le pouce, une fois passé l'élément [data-avant-barre].
+// Remplace le bouton WhatsApp rond, qui recouvrait le contenu.
+import Icone from './Icone.astro';
+import { lienWhatsApp } from '../lib/coordonnees';
+
+interface Props {
+  page: string;
+}
+
+const { page } = Astro.props;
+---
+
+<div class="barre-commande" data-barre-commande>
+  <a class="bouton barre-commande__commander" href="/commande/">Commander</a>
+  <a class="bouton bouton--contour barre-commande__whatsapp" href={lienWhatsApp(page)} target="_blank" rel="noopener">
+    <Icone nom="whatsapp" taille={18} />
+    WhatsApp<span class="visuellement-cache"> (nouvelle fenêtre)</span>
+  </a>
+</div>
+
+<style>
+  .barre-commande {
+    display: none;
+  }
+
+  @media (max-width: 640px) {
+    .barre-commande {
+      position: fixed;
+      inset: auto 0 0;
+      z-index: 90;
+      display: flex;
+      gap: 10px;
+      padding: 10px var(--espace-2) max(10px, env(safe-area-inset-bottom));
+      background: var(--blanc);
+      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.14);
+      visibility: hidden;
+      translate: 0 110%;
+      transition:
+        translate 300ms var(--courbe-sortie),
+        visibility 300ms;
+    }
+
+    .barre-commande.est-visible {
+      visibility: visible;
+      translate: 0 0;
+    }
+
+    .barre-commande__commander {
+      flex: 1.5;
+    }
+
+    .barre-commande__whatsapp {
+      flex: 1;
+      padding-inline: var(--espace-1);
+    }
+
+    :global(body:has(.barre-commande) .whatsapp) {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .barre-commande {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  const barre = document.querySelector('[data-barre-commande]');
+  const avant = document.querySelector('[data-avant-barre]');
+  if (barre && avant) {
+    new IntersectionObserver(([entree]) => barre.classList.toggle('est-visible', !entree.isIntersecting)).observe(avant);
+  }
+</script>
