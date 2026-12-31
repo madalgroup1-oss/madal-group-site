@@ -38,7 +38,7 @@ const base = import.meta.env.PUBLIC_SUPABASE_URL;
       <ul class="panier__lignes" data-panier-lignes></ul>
       <p class="panier__total"><span>Total estimé</span> <strong data-panier-total></strong></p>
       <p class="panier__note">
-        Hors livraison. Rien n'est payé en ligne : nous vous confirmons la disponibilité et le prix final.
+        Livraison à votre charge, selon votre commune. Retrait possible à {ADRESSE.split(' – ')[0]}. Rien n'est payé en ligne : nous vous confirmons la disponibilité et le prix final.
         {promotions && ' Les promotions en cours sont appliquées à la confirmation.'}
       </p>
 

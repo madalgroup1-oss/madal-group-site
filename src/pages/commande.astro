@@ -145,6 +145,9 @@ const base = import.meta.env.PUBLIC_SUPABASE_URL;
           <label><input type="radio" name="mode" value="livraison" checked /><span>Livraison</span></label>
           <label><input type="radio" name="mode" value="retrait" /><span>Je viens chercher</span></label>
         </fieldset>
+        <p class="feuille__fiche" data-livraison>
+          La livraison est à votre charge. Son prix dépend de votre commune : nous vous le donnons au téléphone avant de confirmer.
+        </p>
         <p class="feuille__fiche" data-retrait hidden>
           <strong>{ADRESSE}</strong><br />{HORAIRES_COMMANDES}. Nous vous appelons quand c'est prêt.
         </p>

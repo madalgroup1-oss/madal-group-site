@@ -383,6 +383,7 @@ function demarrer(racine: HTMLElement): void {
   function montrerCoordonnees(): void {
     const livraison = valeur('mode') === 'livraison';
     if (!formulaire.hidden) trouver('[data-feuille-titre]').textContent = livraison ? 'Où livrer ?' : 'Où venir ?';
+    trouver('[data-livraison]').hidden = !livraison;
     trouver('[data-retrait]').hidden = livraison;
     trouver('[data-connu]').hidden = connu === null;
     if (connu) {
