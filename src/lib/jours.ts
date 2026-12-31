@@ -1,9 +1,9 @@
-// Jours proposés pour recevoir une commande. MADAL GROUP est ouvert du lundi au vendredi, sauf jours
-// fériés (src/lib/coordonnees.ts). Abidjan est à l'heure UTC toute l'année : tous les calculs sont en UTC,
-// quel que soit le fuseau du téléphone.
+// Jours proposés pour recevoir une commande. Du lundi au vendredi, sauf jours fériés : les bureaux
+// ouvrent aussi le samedi matin, mais sans commande ce jour-là (src/lib/coordonnees.ts).
+// Abidjan est à l'heure UTC toute l'année : tous les calculs sont en UTC, quel que soit le fuseau du téléphone.
 
-/** Après cette heure, une commande n'est plus proposée pour le jour même (choix de MADAL GROUP, 28/12/2026). */
-export const HEURE_LIMITE_JOUR_MEME = 10;
+/** À partir de 15 h, la commande passe au prochain jour ouvré (choix de MADAL GROUP, 31/12/2026 ; 10 h auparavant). */
+export const HEURE_LIMITE_JOUR_MEME = 15;
 export const JOURS_MAXIMUM = 60;
 
 // Jours fériés à date fixe. Les fêtes à date variable sont vues à l'appel de confirmation.
@@ -58,6 +58,6 @@ export function erreurJour(iso: string, surCommande: boolean, maintenant = new D
   const minimum = joursProposes(surCommande, maintenant)[0].iso;
   if (iso < minimum) return 'Ce jour est trop proche. Choisissez-en un autre.';
   if (iso > ajouterJours(enIso(maintenant), JOURS_MAXIMUM)) return 'Choisissez un jour dans les deux prochains mois.';
-  if (!estOuvert(iso)) return 'Nous sommes fermés ce jour-là. Choisissez un jour du lundi au vendredi, hors jours fériés.';
+  if (!estOuvert(iso)) return 'Pas de commande ce jour-là. Choisissez un jour du lundi au vendredi, hors jours fériés.';
   return '';
 }
