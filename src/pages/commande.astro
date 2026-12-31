@@ -9,7 +9,7 @@ import '../styles/commande.css';
 import '../styles/avis.css';
 import logoDisque from '../assets/images/logo-disque.jpg';
 import partageCommande from '../assets/images/partage-commande.jpg';
-import { ADRESSE, HORAIRES, lienWhatsApp, TELEPHONES, WHATSAPP } from '../lib/coordonnees';
+import { ADRESSE, HORAIRES_COMMANDES, lienWhatsApp, TELEPHONES, WHATSAPP } from '../lib/coordonnees';
 import { formatNote } from '../lib/format';
 import { listerProduitsVendus, resumeAvis, urlMedia } from '../lib/supabase';
 
@@ -145,7 +145,7 @@ const base = import.meta.env.PUBLIC_SUPABASE_URL;
           <label><input type="radio" name="mode" value="retrait" /><span>Je viens chercher</span></label>
         </fieldset>
         <p class="feuille__fiche" data-retrait hidden>
-          <strong>{ADRESSE}</strong><br />{HORAIRES}. Nous vous appelons quand c'est prêt.
+          <strong>{ADRESSE}</strong><br />{HORAIRES_COMMANDES}. Nous vous appelons quand c'est prêt.
         </p>
         <p class="feuille__fiche" data-connu hidden>
           <strong data-connu-nom></strong><br /><span data-connu-telephone></span>

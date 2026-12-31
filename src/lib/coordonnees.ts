@@ -16,9 +16,11 @@ export const TELEPHONES = [
 
 export const EMAIL = 'madalgroup1@gmail.com';
 
-// Horaires d'ouverture (fournis par MADAL GROUP le 20/10/2026)
-export const HORAIRES = 'Du lundi au vendredi, de 8 h à 18 h';
-export const HORAIRES_COURTS = 'Lun. – ven. : 8 h – 18 h';
+// Horaires d'ouverture (confirmés par MADAL GROUP le 31/12/2026, identiques à la fiche Google)
+export const HORAIRES = 'Du lundi au vendredi, de 8 h à 18 h ; le samedi, de 8 h à 13 h';
+export const HORAIRES_COURTS = 'Lun. – ven. : 8 h – 18 h · Sam. : 8 h – 13 h';
+/** Livraison et retrait des commandes : pas le samedi (choix de MADAL GROUP, 31/12/2026). */
+export const HORAIRES_COMMANDES = 'Du lundi au vendredi, de 8 h à 18 h';
 export const FERMETURE = 'Fermé les jours fériés';
 
 // Informations légales (en-tête officiel de MADAL GROUP SARL, fourni le 19/10/2026).
