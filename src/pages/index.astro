@@ -10,31 +10,20 @@ import Icone from '../components/Icone.astro';
 import facade from '../assets/images/facade-madal.jpg';
 import logoDisque from '../assets/images/logo-disque.jpg';
 import { ACCROCHE, ADRESSE } from '../lib/coordonnees';
-import { formatPrix, prixProduit } from '../lib/format';
+import { formatPrix } from '../lib/format';
 import { jsonLd, organisation } from '../lib/seo';
 import { ACCUEIL, ARGUMENTS } from '../data/groupe';
-import { listerOffres, listerProduitsVendus, listerSolutions, urlMedia } from '../lib/supabase';
+import { listerOffres, listerSolutions, listerVitrine } from '../lib/supabase';
 
 const logoJsonLd = await getImage({ src: logoDisque, width: 320, height: 320, format: 'png' });
 const donneesOrganisation = organisation(new URL(logoJsonLd.src, Astro.site).href);
 
 // Contenus lus dans Supabase au moment du build
-const [vendus, offres, solutions] = await Promise.all([
-  listerProduitsVendus(),
+const [produits, offres, solutions] = await Promise.all([
+  listerVitrine(4),
   listerOffres(),
   listerSolutions({ miseEnAvant: true }),
 ]);
-
-// Quatre produits avec photo et prix ; les animaux vivants restent dans le catalogue
-const HORS_ACCUEIL = ['Poules pondeuses'];
-const produits = vendus
-  .flatMap((produit) => {
-    const prix = prixProduit(produit.formes);
-    const photo = produit.photo_path ?? produit.formes.find((forme) => forme.photo_path)?.photo_path;
-    if (prix === null || !photo || HORS_ACCUEIL.includes(produit.nom)) return [];
-    return [{ id: produit.id, nom: produit.nom, photo: urlMedia(photo), prix }];
-  })
-  .slice(0, 4);
 
 const offre = offres
   .filter((une) => une.tarif_fcfa !== null)
@@ -199,32 +188,7 @@ const ETAPES = [
 </Base>
 
 <script>
-  // Un changement de prix dans Madal One ne republie pas le site : les prix sont relus en direct, comme sur /commande
-  import { prixProduit } from '../lib/format';
-
-  interface Forme {
-    produit_id: string;
-    unite: string;
-    prix_fcfa: number | null;
-  }
-
-  async function relirePrix(cartes: HTMLElement[]): Promise<void> {
-    const reponse = await fetch(
-      `${import.meta.env.PUBLIC_SUPABASE_URL}/rest/v1/produit_formes?select=produit_id,unite,prix_fcfa`,
-      { headers: { apikey: import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? '' } },
-    );
-    if (!reponse.ok) return;
-    const formes = (await reponse.json()) as Forme[];
-    cartes.forEach((carte) => {
-      const prix = prixProduit(formes.filter((forme) => forme.produit_id === carte.dataset.vitrine));
-      carte.hidden = prix === null; // retiré de la vente depuis la dernière publication
-      if (prix !== null) carte.querySelector('[data-vitrine-prix]')!.textContent = prix;
-    });
-  }
-
-  relirePrix(Array.from(document.querySelectorAll<HTMLElement>('[data-vitrine]'))).catch(() => {
-    // Hors connexion : les prix de la dernière publication restent affichés
-  });
+  import '../scripts/vitrine';
 </script>
 
 <style>

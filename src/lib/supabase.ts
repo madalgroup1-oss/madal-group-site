@@ -7,6 +7,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 import type { Database, Tables } from './database.types';
+import { prixProduit } from './format';
 
 const url = import.meta.env.PUBLIC_SUPABASE_URL;
 const cle = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
@@ -162,4 +163,27 @@ export function promotionsEnCours(): Promise<Promotion[]> {
 export function urlMedia(chemin: string): string {
   const segments = chemin.split('/').map(encodeURIComponent).join('/');
   return `${url}/storage/v1/object/public/media/${segments}`;
+}
+
+/** Produit mis en avant : une photo, un prix, un lien vers la page de commande. */
+export interface ProduitVitrine {
+  id: string;
+  nom: string;
+  photo: string;
+  prix: string;
+}
+
+// Les animaux vivants restent dans le catalogue : la vitrine montre la viande
+const HORS_VITRINE = ['Poules pondeuses'];
+
+/** Premiers produits du catalogue qui ont une photo et un prix. */
+export async function listerVitrine(nombre: number): Promise<ProduitVitrine[]> {
+  return (await listerProduitsVendus())
+    .flatMap((produit) => {
+      const prix = prixProduit(produit.formes);
+      const photo = produit.photo_path ?? produit.formes.find((forme) => forme.photo_path)?.photo_path;
+      if (prix === null || !photo || HORS_VITRINE.includes(produit.nom)) return [];
+      return [{ id: produit.id, nom: produit.nom, photo: urlMedia(photo), prix }];
+    })
+    .slice(0, nombre);
 }

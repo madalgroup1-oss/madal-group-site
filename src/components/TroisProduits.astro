@@ -1,0 +1,134 @@
+---
+// Haut de la page Distribution : trois produits avec leur prix, chacun ouvre la commande avec le produit déjà choisi.
+import { Image } from 'astro:assets';
+import type { ProduitVitrine } from '../lib/supabase';
+
+interface Props {
+  produits: ProduitVitrine[];
+}
+
+const { produits } = Astro.props;
+// Photos en largeur dans des cases en hauteur : « sizes » suit la largeur avant recadrage, sinon l'image est floue
+---
+
+<ul class="trio" role="list">
+  {
+    produits.map((produit, index) => (
+      <li class="trio__case" data-vitrine={produit.id}>
+        <a class="trio__lien" href={`/commande/#produit=${produit.id}`}>
+          <Image
+            src={produit.photo}
+            alt=""
+            inferSize
+            widths={[240, 360, 600]}
+            sizes={index === 0 ? '(min-width: 1000px) 660px, 92vw' : '(min-width: 1000px) 330px, 50vw'}
+            loading="eager"
+            fetchpriority={index === 0 ? 'high' : 'auto'}
+            class="trio__photo"
+          />
+          <span class="trio__legende">
+            <span class="visuellement-cache">Commander : </span>
+            {produit.nom}
+            <strong class="trio__prix" data-vitrine-prix>{produit.prix}</strong>
+          </span>
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .trio {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: var(--espace-2);
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .trio__case {
+    min-width: 0;
+  }
+
+  .trio__case:first-child {
+    grid-row: 1 / 3;
+  }
+
+  .trio__lien {
+    position: relative;
+    display: block;
+    height: 100%;
+    overflow: hidden;
+    border-radius: var(--rayon-carte);
+    background: var(--gris-image);
+  }
+
+  .trio__case:nth-child(2) .trio__lien {
+    --angle-coupe: 40px;
+    clip-path: polygon(
+      0 0,
+      calc(100% - var(--angle-coupe)) 0,
+      100% var(--angle-coupe),
+      100% 100%,
+      0 100%
+    );
+  }
+
+  /* L'angle coupé et l'arrondi rogneraient un contour extérieur */
+  .trio__lien:focus-visible {
+    outline-offset: -4px;
+  }
+
+  .trio__photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: scale 900ms var(--courbe-sortie);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .trio__lien:hover .trio__photo {
+      scale: 1.05;
+    }
+  }
+
+  .trio__legende {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    padding: 6px 11px;
+    border-radius: var(--rayon-champ);
+    background: var(--vert-fonce-2);
+    color: var(--blanc);
+    font-size: var(--taille-texte-petit);
+    font-weight: var(--graisse-demi);
+    line-height: 1.35;
+  }
+
+  .trio__prix {
+    display: block;
+    font-weight: var(--graisse-demi);
+    color: var(--vert-accent);
+  }
+
+  @media (max-width: 640px) {
+    .trio {
+      gap: var(--espace-1);
+    }
+
+    .trio__legende {
+      left: 6px;
+      bottom: 6px;
+      padding: 4px 8px;
+      font-size: 0.8125rem;
+      line-height: 1.3;
+    }
+  }
+</style>
+
+<script>
+  import '../scripts/vitrine';
+</script>

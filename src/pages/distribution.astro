@@ -6,6 +6,7 @@ import SectionDemande from '../components/SectionDemande.astro';
 import CarteProduit from '../components/CarteProduit.astro';
 import FicheProduit from '../components/FicheProduit.astro';
 import Panier from '../components/Panier.astro';
+import TroisProduits from '../components/TroisProduits.astro';
 import AvisClients from '../components/AvisClients.astro';
 import '../styles/distribution.css';
 import Filtres from '../components/Filtres.astro';
@@ -14,15 +15,16 @@ import { POLES_DETAILS } from '../data/groupe';
 import { LOGO_ALLO_LAPINS, TEXTE_ALLO_LAPINS, VISUEL_ALLO_LAPINS, VISUELS_FAMILLES } from '../data/landings';
 import { lienWhatsApp } from '../lib/coordonnees';
 import { formatDate, formatPrix } from '../lib/format';
-import { listerFamilles, listerProduitsVendus, promotionsEnCours } from '../lib/supabase';
+import { listerFamilles, listerProduitsVendus, listerVitrine, promotionsEnCours } from '../lib/supabase';
 
 const pole = POLES_DETAILS.find((element) => element.cle === 'distribution');
 if (!pole) throw new Error('Pôle distribution introuvable dans data/groupe.ts');
 
-const [familles, produits, promotions] = await Promise.all([
+const [familles, produits, promotions, vitrine] = await Promise.all([
   listerFamilles(),
   listerProduitsVendus(),
   promotionsEnCours(),
+  listerVitrine(3),
 ]);
 
 // Promotion liée à un produit : on affiche le nom du produit à côté du titre
@@ -46,6 +48,7 @@ const famillesVendues = new Set(produits.map((produit) => produit.famille?.slug)
   >
     <a class="bouton" href="#catalogue">Choisir mes produits</a>
     <a class="bouton bouton--contour" href="/commande/">Commander</a>
+    {vitrine.length === 3 && <TroisProduits slot="visuel" produits={vitrine} />}
   </EntetePage>
 
   <!-- 5. Promotions : bandeau masqué s'il n'y en a aucune (placé en tête pour être vu) -->

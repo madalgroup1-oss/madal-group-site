@@ -18,11 +18,13 @@ interface Props {
 }
 
 const { etiquette, titre, verbe, domaines, texte, visuel } = Astro.props;
+// Emplacement « visuel » : contenu libre à la place de la photo (ex. trois produits)
+const avecVisuel = visuel !== undefined || Astro.slots.has('visuel');
 ---
 
 <!-- En-tête des pages intérieures : première section, sur fond foncé (passe sous l'en-tête flottant) -->
 <section
-  class:list={['entete-page', 'fond-fonce', { 'entete-page--visuel': visuel }]}
+  class:list={['entete-page', 'fond-fonce', { 'entete-page--visuel': avecVisuel }]}
   aria-labelledby="entete-page-titre"
 >
   <div class="trame entete-page__trame" aria-hidden="true"></div>
@@ -44,6 +46,13 @@ const { etiquette, titre, verbe, domaines, texte, visuel } = Astro.props;
         )
       }
     </div>
+    {
+      Astro.slots.has('visuel') && (
+        <div class="entete-page__visuel entete-page__visuel--libre">
+          <slot name="visuel" />
+        </div>
+      )
+    }
     {
       visuel && (
         <div class="entete-page__visuel">
@@ -196,6 +205,16 @@ const { etiquette, titre, verbe, domaines, texte, visuel } = Astro.props;
 
     .entete-page__visuel {
       height: clamp(220px, 56vw, 400px);
+    }
+
+    /* Les produits passent avant le texte */
+    .entete-page__visuel--libre {
+      order: -1;
+    }
+
+    .entete-page__grille:has(.entete-page__visuel--libre) {
+      gap: var(--espace-4);
+      padding-top: var(--espace-4);
     }
   }
 </style>
