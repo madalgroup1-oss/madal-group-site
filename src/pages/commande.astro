@@ -32,7 +32,7 @@ const base = import.meta.env.PUBLIC_SUPABASE_URL;
         <div class="conteneur">
           <p class="commande__marque">
             <Image src={logoDisque} alt="" width={32} height={32} densities={[1, 2]} class="commande__logo" />
-            Madal Distribution
+            <a href="/" class="commande__site">Madal Distribution<span class="visuellement-cache"> : aller au site</span></a>
           </p>
           <h1 class="commande__titre" data-titre>Que désirez-vous ?</h1>
         </div>
@@ -73,6 +73,7 @@ const base = import.meta.env.PUBLIC_SUPABASE_URL;
                 <li
                   class="produit"
                   data-produit={produit.nom}
+                  data-id={produit.id}
                   data-formes={JSON.stringify(
                     produit.formes.map(({ id, nom, unite, prix_fcfa, disponibilite }) => ({
                       id, nom, unite, prix_fcfa, disponibilite,

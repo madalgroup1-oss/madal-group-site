@@ -1,41 +1,62 @@
 ---
+// Accueil qui vend (dessins validés le 31/12/2026) : deux chemins dès l'arrivée, produits puis entreprises.
 import { Image, getImage } from 'astro:assets';
 import Base from '../layouts/Base.astro';
-import CartePole from '../components/CartePole.astro';
+import AvisClients from '../components/AvisClients.astro';
+import BarreCommande from '../components/BarreCommande.astro';
+import BlocCTA from '../components/BlocCTA.astro';
+import CarteEntreprise from '../components/CarteEntreprise.astro';
 import Icone from '../components/Icone.astro';
-import Manifeste from '../components/Manifeste.astro';
-import Synergie from '../components/Synergie.astro';
-import EtapeMethode from '../components/EtapeMethode.astro';
-import CarteSolution from '../components/CarteSolution.astro';
-import CarteArticle from '../components/CarteArticle.astro';
 import facade from '../assets/images/facade-madal.jpg';
-import equipe from '../assets/images/equipe.jpg';
 import logoDisque from '../assets/images/logo-disque.jpg';
-import { ACCROCHE } from '../lib/coordonnees';
+import { ACCROCHE, ADRESSE } from '../lib/coordonnees';
+import { formatPrix, prixProduit } from '../lib/format';
 import { jsonLd, organisation } from '../lib/seo';
-import { ARGUMENTS, INTRODUCTION, METHODE, POLES_DETAILS, POSITIONNEMENT } from '../data/groupe';
-import { listerArticles, listerSolutions } from '../lib/supabase';
+import { ACCUEIL, ARGUMENTS } from '../data/groupe';
+import { listerOffres, listerProduitsVendus, listerSolutions, urlMedia } from '../lib/supabase';
 
 const logoJsonLd = await getImage({ src: logoDisque, width: 320, height: 320, format: 'png' });
 const donneesOrganisation = organisation(new URL(logoJsonLd.src, Astro.site).href);
 
 // Contenus lus dans Supabase au moment du build
-const [solutions, articles] = await Promise.all([
+const [vendus, offres, solutions] = await Promise.all([
+  listerProduitsVendus(),
+  listerOffres(),
   listerSolutions({ miseEnAvant: true }),
-  listerArticles(3),
 ]);
+
+// Quatre produits avec photo et prix ; les animaux vivants restent dans le catalogue
+const HORS_ACCUEIL = ['Poules pondeuses'];
+const produits = vendus
+  .flatMap((produit) => {
+    const prix = prixProduit(produit.formes);
+    const photo = produit.photo_path ?? produit.formes.find((forme) => forme.photo_path)?.photo_path;
+    if (prix === null || !photo || HORS_ACCUEIL.includes(produit.nom)) return [];
+    return [{ id: produit.id, nom: produit.nom, photo: urlMedia(photo), prix }];
+  })
+  .slice(0, 4);
+
+const offre = offres
+  .filter((une) => une.tarif_fcfa !== null)
+  .sort((a, b) => a.tarif_fcfa! - b.tarif_fcfa!)[0];
+const ETAPES = [
+  'Choisissez vos produits et la quantité.',
+  `Livraison, ou retrait à ${ADRESSE.split(' – ')[0]}.`,
+  'Notre équipe vous appelle pour confirmer.',
+];
 ---
 
 <Base
   titre="MADAL GROUP — Consulting, Distribution et Technologie à Abidjan"
   description="MADAL GROUP SARL, groupe ivoirien basé à Abidjan : Madal Consulting, Madal Distribution et Madal Technologie. Un groupe, trois expertises, une même ambition."
   page="Accueil"
+  blocCTA={false}
 >
   <script type="application/ld+json" slot="head" set:html={jsonLd(donneesOrganisation)} />
 
   <!-- 1. Hero : trame « plan technique », façade du siège
        (ordinateur : photo à droite ; téléphone : photo en fond plein écran) -->
-  <section class="hero fond-fonce" aria-labelledby="hero-titre">
+  <section class="hero fond-fonce" data-avant-barre aria-labelledby="hero-titre">
     <div class="hero__trame trame" aria-hidden="true"></div>
 
     <div class="conteneur hero__grille">
@@ -47,11 +68,11 @@ const [solutions, articles] = await Promise.all([
         <div class="hero__pied">
           <div class="hero__textes">
             <p class="hero__accroche">{ACCROCHE}</p>
-            <p class="hero__introduction">{INTRODUCTION}</p>
+            <p class="hero__introduction">{ACCUEIL.introduction}</p>
           </div>
           <div class="groupe-boutons">
-            <a class="bouton" href="/le-groupe">Découvrir le groupe</a>
-            <a class="bouton bouton--contour" href="/contact">Nous contacter</a>
+            <a class="bouton" href="/commande/">Commander des produits</a>
+            <a class="bouton bouton--contour" href="#entreprises">Je suis une entreprise</a>
           </div>
         </div>
       </div>
@@ -71,151 +92,140 @@ const [solutions, articles] = await Promise.all([
     </div>
   </section>
 
-  <!-- 2. Les trois pôles, en cellules qui chevauchent le bas du hero -->
-  <section class="poles" id="expertises" aria-labelledby="expertises-titre">
-    <div class="conteneur">
-      <h2 id="expertises-titre" class="visuellement-cache">Nos trois pôles</h2>
-      <ul class="grille-technique grille-technique--trois poles__grille" data-apparition-groupe>
-        {
-          POLES_DETAILS.map((pole, index) => (
-            <li>
-              <CartePole pole={pole} numero={index + 1} />
-            </li>
-          ))
-        }
-      </ul>
-    </div>
-  </section>
-
-  <!-- 3. Positionnement : le texte s'allume au défilement -->
-  <Manifeste etiquette="Notre positionnement" texte={POSITIONNEMENT} />
-
-  <!-- 4. Pourquoi MADAL GROUP -->
-  <section class="section section--grise" aria-labelledby="pourquoi-titre">
-    <div class="conteneur pourquoi">
-      <div class="pourquoi__texte">
-        <div class="entete-section" data-apparition>
-          <p class="etiquette">Pourquoi MADAL GROUP</p>
-          <h2 id="pourquoi-titre">Plus qu'une entreprise, une référence.</h2>
-        </div>
-        <ol class="arguments" data-apparition-groupe>
-          {
-            ARGUMENTS.map((argument, index) => (
-              <li class="argument">
-                <span class="argument__numero" aria-hidden="true">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <p>
-                  <strong class="argument__titre">{argument.titre}.</strong>{' '}
-                  <span class="argument__texte">{argument.texte}</span>
-                </p>
-              </li>
-            ))
-          }
-        </ol>
-      </div>
-      <div class="pourquoi__visuel" data-apparition="image">
-        <Image
-          src={equipe}
-          alt="L'équipe MADAL GROUP au travail"
-          widths={[360, 560, 720, 1080]}
-          sizes="(min-width: 1000px) 520px, calc(100vw - 48px)"
-          class="pourquoi__photo"
-        />
-        <p class="etiquette pourquoi__badge">Yopougon — Abidjan</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- 5. Synergie -->
-  <section class="section fond-fonce section-trame" aria-labelledby="synergie-titre">
-    <div class="trame section-trame__fond" aria-hidden="true"></div>
-    <div class="conteneur section__contenu">
-      <div class="entete-section" data-apparition>
-        <p class="etiquette">La synergie du groupe</p>
-        <h2 id="synergie-titre">Un seul interlocuteur, trois réponses</h2>
-      </div>
-      <Synergie />
-    </div>
-  </section>
-
-  <!-- 6. Notre méthode -->
-  <section class="section" aria-labelledby="methode-titre">
-    <div class="conteneur section__contenu">
-      <div class="entete-section" data-apparition>
-        <p class="etiquette">Notre méthode</p>
-        <h2 id="methode-titre">Écouter, analyser, concevoir, accompagner</h2>
-      </div>
-      <ol class="grille grille--etroite" data-apparition-groupe>
-        {
-          METHODE.map((etape, index) => (
-            <EtapeMethode numero={index + 1} titre={etape.titre} texte={etape.texte} />
-          ))
-        }
-      </ol>
-    </div>
-  </section>
-
-  <!-- 7. Nos solutions -->
-  <section class="section section--grise" aria-labelledby="solutions-titre">
-    <div class="conteneur section__contenu">
-      <div class="entete-ligne">
-        <div class="entete-section" data-apparition>
-          <p class="etiquette">Nos solutions</p>
-          <h2 id="solutions-titre">Ce que nous avons déjà construit</h2>
-        </div>
-        <a class="lien-fleche" href="/solutions">
-          Toutes les solutions
-          <Icone nom="fleche" taille={18} />
-        </a>
-      </div>
-      <ul class="grille grille--large" data-apparition-groupe>
-        {
-          solutions.map((solution) => (
-            <li>
-              <CarteSolution solution={solution} />
-            </li>
-          ))
-        }
-      </ul>
-    </div>
-  </section>
-
-  <!-- 8. Le Mag MADAL -->
-  <section class="section" aria-labelledby="mag-titre">
-    <div class="conteneur section__contenu">
-      <div class="entete-ligne">
-        <div class="entete-section" data-apparition>
-          <p class="etiquette">Le Mag MADAL</p>
-          <h2 id="mag-titre">Actualités et conseils</h2>
-        </div>
-        <a class="lien-fleche" href="/mag">
-          Tous les articles
-          <Icone nom="fleche" taille={18} />
-        </a>
-      </div>
-      {
-        articles.length > 0 ? (
-          <ul class="grille" data-apparition-groupe>
-            {articles.map((article) => (
-              <li>
-                <CarteArticle article={article} />
+  <!-- 2. Produits à commander : le « + » ouvre la page de commande avec le produit déjà choisi -->
+  {
+    produits.length > 0 && (
+      <section class="section" aria-labelledby="produits-titre">
+        <div class="conteneur section__contenu">
+          <div class="entete-ligne">
+            <div class="entete-section" data-apparition>
+              <p class="etiquette">Commande en ligne</p>
+              <h2 id="produits-titre">{ACCUEIL.produits}</h2>
+            </div>
+            <a class="lien-fleche" href="/commande/">
+              Voir tous les produits
+              <Icone nom="fleche" taille={18} />
+            </a>
+          </div>
+          <ul class="vitrine" role="list" data-apparition-groupe>
+            {produits.map((produit) => (
+              <li data-vitrine={produit.id}>
+                <a class="vitrine__carte" href={`/commande/#produit=${produit.id}`}>
+                  <Image
+                    src={produit.photo}
+                    alt=""
+                    inferSize
+                    widths={[240, 360, 560]}
+                    sizes="(min-width: 1000px) 270px, 46vw"
+                    class="vitrine__photo"
+                  />
+                  <span class="vitrine__plus" aria-hidden="true">+</span>
+                  <span class="vitrine__texte">
+                    <span class="visuellement-cache">Commander : </span>
+                    <strong class="vitrine__nom">{produit.nom}</strong>
+                    <span class="vitrine__prix" data-vitrine-prix>{produit.prix}</span>
+                  </span>
+                </a>
               </li>
             ))}
           </ul>
-        ) : (
-          <p class="bloc-a-fournir" data-apparition>
-            <span class="a-fournir">
-              [À FOURNIR : 3 premiers articles du Mag, un par pôle, saisis dans /admin]
-            </span>
-          </p>
-        )
-      }
+          <ol class="etapes" role="list" data-apparition-groupe>
+            {ETAPES.map((etape, index) => (
+              <li class="etapes__etape">
+                <span class="etiquette" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                <span>{etape}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+    )
+  }
+
+  <!-- 3. Entreprises -->
+  <section class="section section--grise" id="entreprises" aria-labelledby="entreprises-titre">
+    <div class="conteneur section__contenu">
+      <div class="entete-section" data-apparition>
+        <p class="etiquette">Vous êtes une entreprise</p>
+        <h2 id="entreprises-titre">{ACCUEIL.entreprises}</h2>
+      </div>
+      <ul class="grille grille--large" role="list" data-apparition-groupe>
+        <li>
+          <CarteEntreprise
+            pole="consulting"
+            detail={offre && `À partir de ${formatPrix(offre.tarif_fcfa)} / ${offre.periodicite}`}
+            lien={{ libelle: 'Voir les offres', href: '/consulting#offres' }}
+          />
+        </li>
+        <li>
+          <CarteEntreprise
+            pole="technologie"
+            detail={solutions.map((solution) => solution.nom).join(' · ')}
+            lien={{ libelle: 'Voir les logiciels', href: '/solutions' }}
+            contour
+          />
+        </li>
+      </ul>
     </div>
   </section>
 
-  <!-- Appel à l'action : bloc commun ajouté par le layout -->
+  <!-- 4. Pourquoi MADAL GROUP -->
+  <section class="section fond-fonce" aria-labelledby="pourquoi-titre">
+    <div class="conteneur section__contenu">
+      <div class="entete-section" data-apparition>
+        <p class="etiquette">Pourquoi MADAL GROUP</p>
+        <h2 id="pourquoi-titre">Plus qu'une entreprise, une référence.</h2>
+      </div>
+      <ul class="grille" role="list" data-apparition-groupe>
+        {
+          ARGUMENTS.map((argument) => (
+            <li class="argument">
+              <h3 class="argument__titre">{argument.titre}</h3>
+              <p>{argument.texte}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <!-- 5. Avis : absents tant qu'aucun avis n'est publié -->
+  <AvisClients />
+
+  <!-- 6. Appel à l'action -->
+  <BlocCTA titre={ACCUEIL.appel} commande />
+
+  <BarreCommande page="Accueil" />
 </Base>
+
+<script>
+  // Un changement de prix dans Madal One ne republie pas le site : les prix sont relus en direct, comme sur /commande
+  import { prixProduit } from '../lib/format';
+
+  interface Forme {
+    produit_id: string;
+    unite: string;
+    prix_fcfa: number | null;
+  }
+
+  async function relirePrix(cartes: HTMLElement[]): Promise<void> {
+    const reponse = await fetch(
+      `${import.meta.env.PUBLIC_SUPABASE_URL}/rest/v1/produit_formes?select=produit_id,unite,prix_fcfa`,
+      { headers: { apikey: import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? '' } },
+    );
+    if (!reponse.ok) return;
+    const formes = (await reponse.json()) as Forme[];
+    cartes.forEach((carte) => {
+      const prix = prixProduit(formes.filter((forme) => forme.produit_id === carte.dataset.vitrine));
+      carte.hidden = prix === null; // retiré de la vente depuis la dernière publication
+      if (prix !== null) carte.querySelector('[data-vitrine-prix]')!.textContent = prix;
+    });
+  }
+
+  relirePrix(Array.from(document.querySelectorAll<HTMLElement>('[data-vitrine]'))).catch(() => {
+    // Hors connexion : les prix de la dernière publication restent affichés
+  });
+</script>
 
 <style>
   /* ---------- Hero ---------- */
@@ -237,8 +247,7 @@ const [solutions, articles] = await Promise.all([
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
     align-items: end;
     gap: var(--espace-7);
-    /* Réserve l'espace des cellules de pôles qui chevauchent le bas */
-    padding-block: var(--espace-6) 168px;
+    padding-block: var(--espace-6) 72px;
   }
 
   .hero__contenu {
@@ -378,107 +387,99 @@ const [solutions, articles] = await Promise.all([
     }
   }
 
-  /* ---------- Pôles ---------- */
-  .poles {
-    position: relative;
-    z-index: 1;
-    margin-top: -120px;
-  }
-
-  .poles__grille {
-    background: var(--blanc);
-    box-shadow: 0 30px 60px -30px rgba(7, 44, 22, 0.35);
-  }
-
-  /* ---------- Pourquoi ---------- */
-  .pourquoi {
+  /* ---------- Produits ---------- */
+  .vitrine {
     display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-    align-items: center;
-    gap: var(--espace-7);
-  }
-
-  .pourquoi__texte {
-    display: flex;
-    flex-direction: column;
-    gap: var(--espace-5);
-  }
-
-  .arguments {
-    display: flex;
-    flex-direction: column;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 20px;
     margin: 0;
     padding: 0;
     list-style: none;
-    border-top: 1px solid var(--bordure-champ);
   }
 
-  .argument {
+  .vitrine__carte {
+    position: relative;
+    display: block;
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid var(--bordure);
+    border-radius: var(--rayon-carte);
+    color: var(--vert-fonce);
+    text-decoration: none;
+    transition: box-shadow var(--duree-survol) var(--courbe-sortie);
+  }
+
+  .vitrine__carte:hover {
+    box-shadow: var(--ombre-carte-survol);
+  }
+
+  .vitrine__photo {
+    width: 100%;
+    height: 210px;
+    object-fit: cover;
+    background: var(--gris-image);
+  }
+
+  .vitrine__plus {
+    position: absolute;
+    top: 184px;
+    right: 14px;
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr);
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--vert-accent);
+    box-shadow: var(--ombre-carte);
+    font-size: 1.75rem;
+    line-height: 1;
+  }
+
+  .vitrine__texte {
+    display: flex;
+    flex-direction: column;
+    padding: 20px var(--espace-3) var(--espace-3);
+  }
+
+  .vitrine__nom {
+    font-size: 1.25rem;
+    font-weight: var(--graisse-demi);
+    line-height: 1.25;
+  }
+
+  .vitrine__prix {
+    font-weight: var(--graisse-demi);
+    color: var(--texte);
+  }
+
+  .etapes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .etapes__etape {
+    display: flex;
+    align-items: baseline;
     gap: var(--espace-2);
-    padding-block: 18px;
-    border-bottom: 1px solid var(--bordure-champ);
+    padding: 18px 20px;
+    border-radius: var(--rayon-carte);
+    background: var(--gris-fond);
   }
 
-  .argument__numero {
-    padding-top: 5px;
-    font-family: var(--police-mono);
-    font-size: var(--taille-mono);
-    color: var(--vert-texte);
-  }
-
-  .argument p {
-    font-size: clamp(1.125rem, 1rem + 0.45vw, 1.375rem);
-    line-height: 1.35;
-    letter-spacing: -0.01em;
+  /* ---------- Pourquoi ---------- */
+  .argument {
+    padding: var(--espace-4);
+    border: 1px solid var(--sur-fonce-bordure);
+    border-radius: var(--rayon-carte);
   }
 
   .argument__titre {
-    font-weight: var(--graisse-demi);
-    color: var(--vert-fonce);
-  }
-
-  .argument__texte {
-    color: var(--texte-secondaire);
-  }
-
-  .pourquoi__visuel {
-    position: relative;
-    height: 100%;
-    min-height: 520px;
-  }
-
-  /* Angle coupé en bas à gauche */
-  .pourquoi__photo {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    border-radius: var(--rayon-carte);
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 88px 100%, 0 calc(100% - 88px));
-  }
-
-  .etiquette.pourquoi__badge {
-    position: absolute;
-    top: var(--espace-3);
-    right: var(--espace-3);
-    padding: 8px 12px;
-    border-radius: var(--rayon-champ);
-    background: var(--vert-fonce);
-    color: var(--vert-accent);
-    font-size: 0.75rem;
-  }
-
-  /* ---------- Section foncée avec trame ---------- */
-  .section-trame {
-    position: relative;
-    isolation: isolate;
-  }
-
-  .section-trame__fond {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
+    margin-bottom: 6px;
+    font-size: 1.25rem;
   }
 
   /* ---------- Tablette et téléphone : la façade passe en fond plein écran ---------- */
@@ -491,7 +492,7 @@ const [solutions, articles] = await Promise.all([
 
     .hero__grille {
       grid-template-columns: minmax(0, 1fr);
-      padding-block: calc(var(--hauteur-photo) - 84px) 140px;
+      padding-block: calc(var(--hauteur-photo) - 84px) 72px;
     }
 
     .hero__visuel {
@@ -523,22 +524,12 @@ const [solutions, articles] = await Promise.all([
     .hero__legende {
       display: none;
     }
-
-    .pourquoi {
-      grid-template-columns: minmax(0, 1fr);
-      gap: var(--espace-6);
-    }
-
-    .pourquoi__visuel {
-      min-height: 0;
-      height: clamp(260px, 60vw, 480px);
-    }
   }
 
   /* ---------- Mobile ---------- */
   @media (max-width: 640px) {
     .hero__grille {
-      padding-bottom: 96px;
+      padding-bottom: 40px;
     }
 
     .hero__contenu {
@@ -553,16 +544,32 @@ const [solutions, articles] = await Promise.all([
       padding-top: var(--espace-4);
     }
 
-    .hero__introduction {
-      display: none;
+    .vitrine {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--espace-2);
     }
 
-    .poles {
-      margin-top: -64px;
+    .vitrine__photo {
+      height: 130px;
     }
 
-    .pourquoi__photo {
-      clip-path: polygon(0 0, 100% 0, 100% 100%, 56px 100%, 0 calc(100% - 56px));
+    .vitrine__plus {
+      top: 107px;
+      right: 10px;
+      width: 46px;
+      height: 46px;
+    }
+
+    .vitrine__texte {
+      padding: 24px var(--espace-2) var(--espace-2);
+    }
+
+    .vitrine__nom {
+      font-size: 1.125rem;
+    }
+
+    .etapes {
+      gap: var(--espace-2);
     }
   }
 </style>
