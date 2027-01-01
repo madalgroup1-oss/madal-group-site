@@ -51,6 +51,7 @@ export const ACCUEIL = {
   introduction: "Lapins et volailles, gestion d'entreprise, logiciels.",
   produits: 'Lapins et volailles, à commander ici',
   entreprises: 'Votre gestion et vos outils, au même endroit',
+  logiciels: 'À chaque métier son logiciel',
   appel: 'Une commande ou un projet ? Parlons-en.',
 };
 
